@@ -152,7 +152,7 @@ let live=null;
 const save=()=>{try{localStorage.setItem('vk7',JSON.stringify(S))}catch(e){}};
 const total=()=>S.best.reduce((a,b)=>a+b,0);
 /* Google Таблиця: вставте сюди адресу вебзастосунку Apps Script */
-const SHEET_URL='';
+const SHEET_URL='https://script.google.com/macros/s/AKfycbwh0OnVz9jZM4lrQ7h1rN4QxbdonjFqxrMTM5ZBuSbFOOQqwd2fHRotz9OcJBJv3Ogz4w/exec';
 const SHEET_KEY='vk7-quest';
 if(!S.id)S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let Q=[];try{Q=JSON.parse(localStorage.getItem('vk7q'))||[]}catch(e){}
