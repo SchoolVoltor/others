@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Віконний квест</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grá, бадьоро, для семикласників, але без дитячості
+   IDEA: сторінка сама є вікном програми на «робочому столі» — як tkinter-вікно
+   PICTURE: живі вікна, що змінюються від коду, і сцени подій з мишею й клавішами
+   COLOUR and TYPE: бірюзовий стіл, світле вікно, синій заголовок, жовтий акцент; Rubik + JetBrains Mono
+   LAYOUT: одне велике вікно; карта рівнів, усередині рівня — завдання зверху, дія під ним */
+:root{color-scheme:light dark;--desk:light-dark(#127c7a,#0b2b2a);--win:light-dark(#f4f1ea,#1b2023);--ink:light-dark(#191919,#ecebe6);--mute:light-dark(#5b5850,#a7a59d);--bar:light-dark(#1f3fb0,#2c50d8);--acc:#ffc933;--ok:light-dark(#18804a,#4fd18b);--bad:light-dark(#c42d2d,#ff6b6b);--line:light-dark(#cbc5b7,#394145);--soft:light-dark(#e6e1d5,#252b2f);--code:light-dark(#fffdf7,#12171a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--desk) radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.5px) 0 0/22px 22px;color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh;padding:clamp(10px,3vw,36px) max(3vw,8px)}
+.app{max-width:980px;margin:0 auto;background:var(--win);border:2px solid #0a0a0a;box-shadow:8px 8px 0 rgba(0,0,0,.35)}
+.tb{display:flex;align-items:center;gap:10px;background:var(--bar);color:#fff;padding:8px 10px 8px 14px;font-weight:600}
+.tb span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb i,.tkt i{display:inline-block;width:22px;height:20px;background:#e8e4da;border:2px solid #0a0a0a;flex:none}
+.tb i:last-child,.tkt i:last-child{background:#e15a4c}
+.st-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;border-bottom:2px solid var(--line);background:var(--soft)}
+.xp{display:flex;align-items:center;gap:6px;font-weight:800;font-size:18px}
+.xp svg{width:22px;height:22px}
+.rank{color:var(--mute);flex:1}
+#stage{padding:clamp(16px,3vw,32px)}
+h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:clamp(22px,3.4vw,30px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+p{margin:0 0 14px;max-width:68ch}
+.lead{color:var(--mute)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px;margin:18px 0}
+.lv{position:relative;text-align:left;font:inherit;color:inherit;background:var(--code);border:2px solid #0a0a0a;padding:16px 16px 14px 70px;min-height:120px;cursor:pointer;box-shadow:4px 4px 0 var(--line);display:flex;flex-direction:column;gap:2px}
+.lv:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--line)}
+.lv:disabled{opacity:.5;cursor:not-allowed}
+.lv .no{position:absolute;left:14px;top:14px;width:42px;height:42px;display:grid;place-items:center;background:var(--bar);color:#fff;font-weight:800;font-size:20px}
+.lv small{color:var(--mute);font-size:14px}
+.lv .pts{position:absolute;right:12px;top:12px;font-size:13px;font-weight:600;color:var(--ok)}
+.stars{display:flex;gap:3px;margin-top:6px}.stars svg{width:22px;height:22px}
+.big .stars svg{width:44px;height:44px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.btn{font:600 16px Rubik,sans-serif;min-height:46px;padding:0 20px;border:2px solid #0a0a0a;background:var(--code);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 #0a0a0a}
+.btn.main{background:var(--acc);color:#111}
+.btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #0a0a0a}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.lh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;margin-bottom:14px}
+.lh .meta{color:var(--mute);font-size:14px}
+.dots{display:flex;gap:5px}.dots b{width:12px;height:12px;border:2px solid #0a0a0a;background:var(--code)}.dots b.on{background:var(--acc)}
+.task{font-size:17px}
+pre,.code{font:14px/1.7 "JetBrains Mono",monospace;background:var(--code);border:2px solid var(--line);padding:12px 14px;margin:0;overflow-x:auto;white-space:pre}
+.code select{font:700 14px "JetBrains Mono",monospace;padding:4px 6px;border:2px solid var(--bar);background:var(--win);color:var(--ink);min-height:34px}
+.code select.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--win))}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:12px 0}
+figure{margin:0;background:var(--soft);border:2px dashed var(--line);padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start;min-height:200px}
+figcaption{font-weight:600;font-size:14px;color:var(--mute)}
+.tkw{border:2px solid #0a0a0a;background:#f0f0f0;box-shadow:4px 4px 0 rgba(0,0,0,.3);max-width:100%;transition:width .3s}
+.tkt{display:flex;gap:5px;align-items:center;background:#fff;color:#111;border-bottom:2px solid #0a0a0a;padding:4px 6px;font:600 13px Rubik,sans-serif}
+.tkt span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tkt i{width:16px;height:14px}
+.tkb{position:relative;transition:height .3s,background .3s;overflow:hidden}
+.err{font:13px "JetBrains Mono",monospace;color:var(--bad);background:var(--code);border:2px solid var(--bad);padding:10px;overflow-wrap:anywhere}
+.fb{min-height:28px;margin-top:12px;font-weight:600}
+.fb.ok{color:var(--ok)}.fb.bad{color:var(--bad)}
+.fb small{display:block;font-weight:400;color:var(--ink)}
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+.match>div{display:flex;flex-direction:column;gap:10px}
+.mt{font:inherit;color:inherit;text-align:left;min-height:52px;padding:8px 12px;border:2px solid #0a0a0a;background:var(--code);cursor:pointer}
+.mt.c{font-family:"JetBrains Mono",monospace;font-size:14px;overflow-wrap:anywhere}
+.mt.sel{background:var(--acc);color:#111}
+.mt.done{background:color-mix(in srgb,var(--ok) 20%,var(--win));border-color:var(--ok);cursor:default}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sim{width:min(100%,460px)}
+.sim .tkb{height:230px;background:#fdfaf2}
+.tkt i.hotx{animation:blink .7s infinite;outline:3px solid var(--acc)}
+.timer{height:10px;border:2px solid #0a0a0a;background:var(--code);margin:12px 0;max-width:460px}
+.timer b{display:block;height:100%;background:var(--acc);transition:width .1s linear}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin-top:8px}
+.opt{font:700 15px "JetBrains Mono",monospace;min-height:52px;border:2px solid #0a0a0a;background:var(--code);color:var(--ink);cursor:pointer;box-shadow:3px 3px 0 #0a0a0a}
+.opt.good{background:var(--ok);color:#fff}.opt.wrong{background:var(--bad);color:#fff}
+.streak{font-weight:800;color:var(--bar)}
+.rip{position:absolute;width:46px;height:46px;border-radius:50%;border:4px solid #e0a800;animation:rip 1.5s infinite;transform:translate(-50%,-50%)}
+.rip.d2{animation-delay:.25s}
+@keyframes rip{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}60%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}100%{opacity:0}}
+.cur{position:absolute;width:24px;height:34px}
+.cur path{fill:#fff;stroke:#111;stroke-width:1.6}
+.cur.mv{animation:mv 2.6s infinite linear}
+@keyframes mv{0%{left:8%;top:72%}50%{left:52%;top:20%}100%{left:88%;top:66%}}
+.mouse{position:absolute;left:14px;bottom:12px;width:54px;height:80px}
+.mouse .mb{fill:#e9e6de;stroke:#111;stroke-width:2.5}.mouse path{stroke:#111;stroke-width:2.5;fill:none}
+.mouse .hot{fill:#ffc933;animation:blink .7s infinite}
+@keyframes blink{50%{opacity:.35}}
+.cap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:70px;height:64px;padding:0 18px;display:grid;place-items:center;background:#fff;color:#111;border:2px solid #111;border-radius:8px;font:700 24px "JetBrains Mono",monospace;animation:press 1.1s infinite}
+.cap.w{min-width:200px;font-size:18px}
+@keyframes press{0%,55%,100%{margin-top:0;box-shadow:0 6px 0 #555}25%{margin-top:5px;box-shadow:0 1px 0 #555}}
+.trail{position:absolute;inset:0}
+.lines{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.ln{font:14px/1.5 "JetBrains Mono",monospace;text-align:left;white-space:pre;overflow-x:auto;padding:9px 12px;min-height:44px;border:2px solid var(--line);background:var(--code);color:var(--ink);cursor:pointer}
+.ln:hover{border-color:var(--bar)}
+.ln.hit{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--code))}
+.ln.miss{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--code))}
+.ln .n{color:var(--mute);margin-right:12px;user-select:none}
+.zone{border:2px dashed var(--bar);min-height:120px;padding:8px;background:var(--soft)}
+.zone:empty::before{content:"Натискай рядки нижче, щоб скласти програму";color:var(--mute);font-size:14px}
+.card{border:2px solid #0a0a0a;background:var(--code);padding:20px;box-shadow:6px 6px 0 var(--bar);max-width:520px}
+.card .x{font-size:clamp(40px,8vw,56px);font-weight:800;line-height:1}
+.card table{border-collapse:collapse;width:100%;margin-top:12px;font-size:15px}
+.card td{padding:6px 0;border-top:1px solid var(--line)}.card td:last-child{text-align:right;white-space:nowrap}
+input[type=text]{font:16px Rubik,sans-serif;min-height:46px;padding:0 12px;border:2px solid #0a0a0a;background:var(--code);color:var(--ink);width:min(100%,320px)}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:12px;z-index:8}
+.ov[hidden]{display:none}
+.panel{background:var(--win);border:2px solid #0a0a0a;box-shadow:8px 8px 0 rgba(0,0,0,.4);width:min(100%,620px);max-height:92vh;overflow:auto}
+.panel .in{padding:18px 20px}
+.ptab{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.ptab th,.ptab td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);vertical-align:top}
+.ptab td:nth-child(n+3){white-space:nowrap}
+.ptab .stars svg{width:16px;height:16px}
+.live{background:var(--acc);color:#111;padding:10px 12px;font-weight:600;margin-top:10px;border:2px solid #111}
+.who{font-weight:600}
+.form{display:flex;flex-direction:column;gap:12px;max-width:420px;margin-top:16px}
+.form label{display:flex;flex-direction:column;gap:4px;font-weight:600}
+.pop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:800 34px Rubik,sans-serif;color:#111;background:var(--acc);border:2px solid #111;padding:6px 18px;pointer-events:none;animation:pop 1s forwards;z-index:9}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px)}}
+@media(max-width:600px){.match{gap:8px}.mt{font-size:14px;padding:8px}.code{font-size:13px}.lv{padding-left:64px}}
+@media(prefers-reduced-motion:reduce){.rip,.cur.mv,.cap,.hot,.hotx{animation-duration:3s}.pop{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="tb"><span>Віконний квест · 7 клас · tkinter</span><i></i><i></i><i></i></div>
+  <div class="st-bar">
+    <div class="xp"><svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="#ffc933" stroke="#111" stroke-width="1.5"/></svg><span id="xp">0</span> XP</div>
+    <div class="rank"><span class="who" id="who"></span> <span id="rank">Новачок</span></div>
+    <button class="btn" id="progBtn">Прогрес</button>
+    <button class="btn" id="homeBtn">Карта рівнів</button>
+  </div>
+  <main id="stage"></main>
+</div>
+<div class="ov" id="ov" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="tb"><span id="pt">Прогрес учня</span><button class="btn" id="pc" style="min-height:34px;padding:0 12px;box-shadow:none">Закрити</button></div><div class="in" id="pin"></div></div></div>
+<script>
+{
+const stage=document.getElementById('stage');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let S={stars:[0,0,0,0,0],best:[0,0,0,0,0],name:'',sur:'',first:'',cls:'',log:[{},{},{},{},{}],t0:0};
+try{const v=JSON.parse(localStorage.getItem('vk7'));if(v&&Array.isArray(v.stars)&&Array.isArray(v.best))S=Object.assign(S,v)}catch(e){}
+if(!Array.isArray(S.log))S.log=[{},{},{},{},{}];
+S.log.forEach(l=>{l.cur=0});
+let live=null;
+const save=()=>{try{localStorage.setItem('vk7',JSON.stringify(S))}catch(e){}};
+const total=()=>S.best.reduce((a,b)=>a+b,0);
+/* Google Таблиця: вставте сюди адресу вебзастосунку Apps Script */
+const SHEET_URL='';
+const SHEET_KEY='vk7-quest';
+if(!S.id)S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let Q=[];try{Q=JSON.parse(localStorage.getItem('vk7q'))||[]}catch(e){}
+const post=b=>fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:b});
+function send(ev,o={}){
+  if(!SHEET_URL)return;
+  Q.push(JSON.stringify({key:SHEET_KEY,id:S.id,sur:S.sur,first:S.first,cls:S.cls,event:ev,total:total(),rank:RANK(total()),allBest:S.best,allStars:S.stars,...o}));
+  flush();
+}
+let busy=false;
+async function flush(){
+  if(busy||!Q.length)return;busy=true;
+  while(Q.length){try{await post(Q[0]);Q.shift()}catch(e){break}}
+  try{localStorage.setItem('vk7q',JSON.stringify(Q.slice(-50)))}catch(e){}
+  busy=false;
+}
+addEventListener('online',flush);
+const RANK=x=>x>=360?'Майстер подій':x>=260?'Розробник вікон':x>=150?'Стажер':'Новачок';
+let tm=null;const stop=()=>{if(tm){clearInterval(tm);tm=null}};
+const upd=()=>{document.getElementById('xp').textContent=total();document.getElementById('rank').textContent='· '+RANK(total());document.getElementById('who').textContent=S.sur?S.sur+' '+S.first+(S.cls?', '+S.cls:''):''};
+const star=f=>`<svg viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="${f?'#ffc933':'none'}" stroke="currentColor" stroke-width="1.5"/></svg>`;
+const stars=n=>`<span class="stars">${[0,1,2].map(i=>star(i<n)).join('')}</span>`;
+const pop=n=>{const p=document.createElement('div');p.className='pop';p.textContent='+'+n+' XP';document.body.appendChild(p);setTimeout(()=>p.remove(),1100)};
+const head=(i,r,n,run,err=0)=>{live={i,r,n,run,err};const L=S.log[i];if(r===0&&run===0&&!L.cur){L.att=(L.att||0)+1;L.cur=1;save();send('Почав рівень '+(i+1),{level:i+1})}return `<div class="lh"><h2>Рівень ${i+1}. ${LV[i].n}</h2><span class="meta">Раунд ${Math.min(r+1,n)} з ${n} · у рівні: ${run} XP</span></div><div class="dots" style="margin:-6px 0 14px">${Array.from({length:n},(_,k)=>`<b class="${k<r?'on':''}"></b>`).join('')}</div>`};
+const K=()=>innerWidth<600?0.8:1;
+
+function home(){
+  stop();if(live){S.log[live.i].cur=0;save()}live=null;
+  if(!S.sur)return login();
+  const open=i=>i===0||S.stars[i-1]>0;
+  stage.innerHTML=`<h1>Віконний квест</h1>
+  <p class="lead">П'ять рівнів про вікно tkinter: властивості, події та обробники подій. Рівні відкриваються по черзі. За кожен рівень отримуєш XP і до трьох зірок; у загальний рахунок іде найкращий результат.</p>
+  <div class="map">${LV.map((l,i)=>`<button class="lv" data-i="${i}" ${open(i)?'':'disabled'}><span class="no">${i+1}</span><b>${l.n}</b><small>${l.d}</small>${stars(S.stars[i])}${S.best[i]?`<span class="pts">${S.best[i]} XP</span>`:''}</button>`).join('')}</div>
+  <div class="row"><button class="btn main" id="fin" ${S.stars.some(x=>x>0)?'':'disabled'}>Мій результат</button><button class="btn" id="rst">Почати заново</button></div>`;
+  stage.querySelectorAll('.lv').forEach(b=>b.onclick=()=>LV[+b.dataset.i].f());
+  document.getElementById('fin').onclick=final;
+  const r=document.getElementById('rst');
+  r.onclick=()=>{if(r.dataset.sure){S={stars:[0,0,0,0,0],best:[0,0,0,0,0],name:'',sur:S.sur,first:S.first,cls:S.cls,id:S.id,log:[{},{},{},{},{}],t0:Date.now()};save();upd();send('Почав заново');home()}else{r.dataset.sure=1;r.textContent='Точно? Натисни ще раз'}};
+}
+
+function finish(i,run,err){
+  stop();
+  const st=err===0?3:err<=2?2:1;
+  const rec=run>S.best[i];
+  S.stars[i]=Math.max(S.stars[i],st);S.best[i]=Math.max(S.best[i],run);
+  const L=S.log[i];L.cur=0;L.done=(L.done||0)+1;L.lastErr=err;L.lastRun=run;L.at=Date.now();live=null;save();upd();send('Пройшов рівень '+(i+1),{level:i+1,run,err,lvStars:st});
+  stage.innerHTML=`<div class="big"><h1>Рівень ${i+1} пройдено</h1>${stars(st)}
+  <p style="margin-top:12px">Зароблено: <b>${run} XP</b> · помилок: <b>${err}</b>${rec?' · новий рекорд рівня':''}</p></div>
+  <div class="row">${i<4?`<button class="btn main" id="nx">Рівень ${i+2}</button>`:`<button class="btn main" id="nx">Мій результат</button>`}<button class="btn" id="again">Пройти ще раз</button><button class="btn" id="mp">Карта рівнів</button></div>`;
+  document.getElementById('nx').onclick=()=>i<4?LV[i+1].f():final();
+  document.getElementById('again').onclick=()=>LV[i].f();
+  document.getElementById('mp').onclick=home;
+}
+
+/* ---------- Рівень 1 ---------- */
+function win(t,g,bg){
+  if(g&&!/^\d+x\d+$/.test(g))return `<div class="err">_tkinter.TclError: bad geometry specifier "${esc(g)}"</div>`;
+  const m=/^(\d+)x(\d+)$/.exec(g||'200x200'),k=K();
+  return `<div class="tkw" style="width:${m[1]*k}px"><div class="tkt"><span>${esc(t||'tk')}</span><i></i><i></i><i></i></div><div class="tkb" style="height:${m[2]*k}px;background:${esc(bg||'#f0f0f0')}"></div></div>`;
+}
+function lvl1(){
+  const R=shuf([
+    {v:['Магазин','300x200','pink'],o:[['Привіт','Магазин','Гра'],['200x300','300*200','300x200'],['yellow','pink','lightblue']]},
+    {v:['Гра','220x260','lightgreen'],o:[['Гра','Калькулятор','Магазин'],['260x220','220x260','220-260'],['lightgreen','pink','orange']]},
+    {v:['Калькулятор','320x160','lightblue'],o:[['Калькулятор','Гра','Привіт'],['320x160','160x320','320,160'],['lightblue','yellow','lightgreen']]}]);
+  let r=0,run=0,err=0;
+  const sel=(id,o)=>`<select id="s${id}"><option value="">…</option>${shuf(o).map(x=>`<option>${esc(x)}</option>`).join('')}</select>`;
+  const draw=()=>{
+    const q=R[r];let tries=0;
+    stage.innerHTML=head(0,r,R.length,run,err)+`<p class="task">Клієнт замовив вікно. Обери значення властивостей у коді, щоб твоє вікно стало точно таким, як у замовленні.</p>
+    <div class="two"><figure><figcaption>Замовлення клієнта</figcaption>${win(...q.v)}</figure><figure><figcaption>Твоє вікно</figcaption><div id="mine"></div></figure></div>
+    <div class="code">from tkinter import *
+
+vikno = Tk()
+vikno.title('${sel(0,q.o[0])}')
+vikno.geometry('${sel(1,q.o[1])}')
+vikno['bg'] = '${sel(2,q.o[2])}'
+vikno.mainloop()</div>
+    <div class="fb" id="fb"></div><div class="row"><button class="btn main" id="go">Запустити програму</button></div>`;
+    const S3=[0,1,2].map(k=>document.getElementById('s'+k));
+    const showMine=()=>{document.getElementById('mine').innerHTML=win(S3[0].value,S3[1].value,S3[2].value)};
+    S3.forEach(s=>s.onchange=()=>{s.classList.remove('no');showMine()});showMine();
+    const go=document.getElementById('go'),fb=document.getElementById('fb');
+    go.onclick=()=>{
+      if(go.dataset.next){r++;return r<R.length?draw():finish(0,run,err)}
+      const names=['заголовок','розмір','колір тла'],bad=[];
+      S3.forEach((s,k)=>{if(s.value!==q.v[k]){bad.push(names[k]);s.classList.add('no')}});
+      if(!bad.length){const g=Math.max(10,30-10*tries);run+=g;if(live)live.run=run;pop(g);
+        fb.className='fb ok';fb.innerHTML='Вікно збігається з замовленням!';S3.forEach(s=>s.disabled=true);go.textContent=r<R.length-1?'Наступне замовлення':'Завершити рівень';go.dataset.next=1}
+      else{tries++;err++;if(live)live.err=err;fb.className='fb bad';
+        const g=S3[1].value;
+        fb.innerHTML='Не збігається: '+bad.join(', ')+'.'+(g&&!/^\d+x\d+$/.test(g)?'<small>Ширину й висоту в geometry розділяє латинська літера x, наприклад 300x200.</small>':'<small>Порівняй своє вікно із замовленням і спробуй ще раз.</small>')}
+    };
+  };
+  draw();
+}
+
+/* ---------- Рівень 2 ---------- */
+function lvl2(){
+  const P=[['Заголовок вікна','title()'],['Розмір і положення вікна','geometry()'],['Колір тла',"['bg']"],['Заборонити змінювати розмір мишею','resizable(False, False)'],['Найменший дозволений розмір','minsize()'],['Запустити головний цикл (вікно чекає подій)','mainloop()']];
+  let run=0,err=0,done=0,a=null,b=null;
+  stage.innerHTML=head(1,0,6,0)+`<p class="task">Знайди пари: що робить вікно ↔ як це записати в коді. Натисни опис ліворуч, потім код праворуч.</p>
+  <div class="match"><div>${P.map((p,i)=>`<button class="mt" data-k="${i}">${esc(p[0])}</button>`).join('')}</div><div>${shuf(P.map((p,i)=>[p[1],i])).map(([c,i])=>`<button class="mt c" data-k="${i}">vikno.${esc(c)}</button>`).join('')}</div></div>
+  <div class="fb" id="fb"></div>`;
+  const fb=document.getElementById('fb'),[L,Rr]=stage.querySelectorAll('.match>div');
+  const check=()=>{
+    if(!a||!b)return;
+    if(a.dataset.k===b.dataset.k){[a,b].forEach(x=>{x.classList.remove('sel');x.classList.add('done');x.disabled=true});run+=10;done++;if(live){live.run=run;live.r=done}pop(10);fb.className='fb ok';fb.textContent='Правильно!';
+      stage.querySelector('.meta').textContent=`Пар знайдено: ${done} з ${P.length} · у рівні: ${run} XP`;
+      if(done===P.length)setTimeout(()=>finish(1,run,err),700)}
+    else{err++;if(live)live.err=err;[a,b].forEach(x=>{x.classList.remove('sel');x.classList.add('shake');setTimeout(()=>x.classList.remove('shake'),400)});fb.className='fb bad';fb.textContent='Це не пара. Спробуй інший варіант.'}
+    a=b=null;
+  };
+  L.querySelectorAll('.mt').forEach(x=>x.onclick=()=>{if(a)a.classList.remove('sel');a=x;x.classList.add('sel');check()});
+  Rr.querySelectorAll('.mt').forEach(x=>x.onclick=()=>{if(b)b.classList.remove('sel');b=x;x.classList.add('sel');check()});
+  stage.querySelector('.meta').textContent=`Пар знайдено: 0 з ${P.length} · у рівні: 0 XP`;
+  stage.querySelector('.dots').remove();
+}
+
+/* ---------- Рівень 3 ---------- */
+const CUR=(x,y,c='')=>`<svg class="cur ${c}" style="left:${x}%;top:${y}%" viewBox="0 0 20 28"><path d="M2 2 L2 22 L7 17 L11 26 L14.5 24.5 L10.5 16 L17 16Z"/></svg>`;
+const MOUSE=s=>`<svg class="mouse" viewBox="0 0 60 90"><rect class="mb" x="4" y="4" width="52" height="82" rx="26"/><path class="${s==='l'?'hot':''}" d="M4 38 V30 A26 26 0 0 1 30 4 V38 Z" style="${s==='l'?'fill:#ffc933':''}"/><path class="${s==='r'?'hot':''}" d="M56 38 V30 A26 26 0 0 0 30 4 V38 Z" style="${s==='r'?'fill:#ffc933':''}"/></svg>`;
+const EV=[
+  {a:'<Button-1>',s:()=>`<span class="rip" style="left:62%;top:42%"></span>${CUR(62,42)}${MOUSE('l')}`},
+  {a:'<Button-3>',s:()=>`<span class="rip" style="left:40%;top:38%"></span>${CUR(40,38)}${MOUSE('r')}`},
+  {a:'<Double-Button-1>',s:()=>`<span class="rip" style="left:55%;top:48%"></span><span class="rip d2" style="left:55%;top:48%"></span>${CUR(55,48)}${MOUSE('l')}`},
+  {a:'<Motion>',s:()=>`<svg class="trail" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M8 72 Q30 30 52 20 T88 66" fill="none" stroke="#999" stroke-width=".8" stroke-dasharray="2 2"/></svg>${CUR(0,0,'mv')}${MOUSE('')}`},
+  {a:'<Key>',s:()=>`<span class="cap">${'qwasdz'[Math.floor(Math.random()*6)]}</span>`},
+  {a:'<Return>',s:()=>`<span class="cap w">Enter</span>`},
+  {a:'<space>',s:()=>`<span class="cap w" style="min-width:240px">Пробіл</span>`},
+  {a:'WM_DELETE_WINDOW',x:1,s:()=>`${CUR(93,-3)}`}];
+function lvl3(){
+  const R=shuf(EV),T=12;
+  let r=0,run=0,err=0,streak=0;
+  const draw=()=>{
+    stop();
+    const q=R[r],opts=shuf([q.a,...shuf(EV.filter(e=>e!==q).map(e=>e.a)).slice(0,3)]);
+    stage.innerHTML=head(2,r,R.length,run,err)+`<p class="task">Подивись, що користувач робить з вікном. Яку подію треба вказати в <code>bind</code> (або в <code>protocol</code>), щоб обробник спрацював саме на це? Швидка відповідь дає більше XP.</p>
+    <div class="tkw sim"><div class="tkt"><span>Подієлов</span><i></i><i></i><i class="${q.x?'hotx':''}"></i></div><div class="tkb">${q.s()}</div></div>
+    <div class="timer"><b id="tb" style="width:100%"></b></div>
+    <div class="row" style="margin-top:0"><span class="streak" id="sk">${streak>=2?'Серія: '+streak:''}</span></div>
+    <div class="opts">${opts.map(o=>`<button class="opt" data-a="${esc(o)}">'${esc(o)}'</button>`).join('')}</div>
+    <div class="fb" id="fb"></div><div class="row"><button class="btn main" id="nx" hidden>${r<R.length-1?'Наступна подія':'Завершити рівень'}</button></div>`;
+    const fb=document.getElementById('fb'),nx=document.getElementById('nx'),tb=document.getElementById('tb');
+    let left=T;
+    const end=pick=>{
+      stop();
+      stage.querySelectorAll('.opt').forEach(b=>{b.disabled=true;if(b.dataset.a===q.a)b.classList.add('good');else if(pick&&b===pick)b.classList.add('wrong')});
+      const how=q.x?"Закриття вікна хрестиком ловлять так: vikno.protocol('WM_DELETE_WINDOW', obrobnyk)":`Запис: vikno.bind('${q.a}', obrobnyk)`;
+      if(pick&&pick.dataset.a===q.a){streak++;let g=10+Math.min(10,Math.round(left));if(streak>=3)g+=5;run+=g;if(live)live.run=run;pop(g);fb.className='fb ok';fb.innerHTML=`Так!${streak>=3?' Бонус за серію +5.':''}<small>${esc(how)}</small>`}
+      else{err++;if(live)live.err=err;streak=0;fb.className='fb bad';fb.innerHTML=(pick?'Не та подія.':'Час вийшов.')+`<small>${esc(how)}</small>`}
+      nx.hidden=false;nx.focus();
+    };
+    stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>end(b));
+    nx.onclick=()=>{r++;r<R.length?draw():finish(2,run,err)};
+    tm=setInterval(()=>{left-=.1;tb.style.width=Math.max(0,left/T*100)+'%';if(left<=0)end(null)},100);
+  };
+  draw();
+}
+
+/* ---------- Рівень 4 ---------- */
+function lvl4(){
+  const B=shuf([
+    {c:["from tkinter import *","vikno = Tk()","def klik(event):","    vikno['bg'] = 'red'","vikno.bind('<Button-1>', klik())","vikno.mainloop()"],b:4,x:"У bind назву функції-обробника пишуть без дужок: klik, а не klik()."},
+    {c:["from tkinter import *","vikno = Tk()","def klik():","    vikno.title('Клік!')","vikno.bind('<Button-1>', klik)","vikno.mainloop()"],b:2,x:"Обробник, привʼязаний через bind, мусить мати параметр event: def klik(event):"},
+    {c:["from tkinter import *","vikno = Tk()","vikno.title('Гра')","vikno.geometry('400*300')","vikno.mainloop()"],b:3,x:"Ширину й висоту розділяє латинська літера x: '400x300'."},
+    {c:["from tkinter import *","vikno = Tk()","def farba(event):","    vikno['bg'] = 'green'","vikno.bind('Button-1', farba)","vikno.mainloop()"],b:4,x:"Назву події записують у кутових дужках: '<Button-1>'."},
+    {c:["from tkinter import *","vikno = Tk()","vikno.mainloop()","def klik(event):","    vikno['bg'] = 'blue'","vikno.bind('<Button-1>', klik)"],b:2,x:"mainloop() має стояти останнім: поки вікно відкрите, рядки після нього не виконуються, тож bind не спрацює."},
+    {c:["from tkinter import *","vikno = tk()","vikno.title('Привіт')","vikno.mainloop()"],b:1,x:"Python розрізняє великі й малі літери: вікно створює Tk(), а не tk()."}]);
+  let r=0,run=0,err=0;
+  const draw=()=>{
+    const q=B[r];let tries=0,solved=false;
+    stage.innerHTML=head(3,r,B.length,run,err)+`<p class="task">У програмі рівно один рядок з помилкою. Натисни на нього.</p>
+    <div class="lines">${q.c.map((l,i)=>`<button class="ln" data-i="${i}"><span class="n">${i+1}</span>${esc(l)}</button>`).join('')}</div>
+    <div class="fb" id="fb"></div><div class="row"><button class="btn main" id="nx" hidden>${r<B.length-1?'Наступна програма':'Завершити рівень'}</button></div>`;
+    const fb=document.getElementById('fb'),nx=document.getElementById('nx');
+    stage.querySelectorAll('.ln').forEach(b=>b.onclick=()=>{
+      if(solved)return;
+      if(+b.dataset.i===q.b){solved=true;b.classList.add('hit');const g=tries?5:15;run+=g;if(live)live.run=run;pop(g);fb.className='fb ok';fb.innerHTML=`Знайдено!<small>${esc(q.x)}</small>`;nx.hidden=false;nx.focus()}
+      else{tries++;err++;if(live)live.err=err;b.classList.add('miss','shake');setTimeout(()=>b.classList.remove('shake'),400);fb.className='fb bad';fb.textContent='У цьому рядку все гаразд. Шукай далі.'}
+    });
+    nx.onclick=()=>{r++;r<B.length?draw():finish(3,run,err)};
+  };
+  draw();
+}
+
+/* ---------- Рівень 5 ---------- */
+function lvl5(){
+  const P=[
+    {g:"Вікно із заголовком «Гра», яке зеленіє від кліку лівою кнопкою миші.",L:[
+      {t:"from tkinter import *",first:1},{t:"vikno = Tk()",after:[0]},{t:"vikno.title('Гра')",after:[1]},{t:"def klik(event):",after:[0]},{t:"    vikno['bg'] = 'green'",imm:3},{t:"vikno.bind('<Button-1>', klik)",after:[1,3]},{t:"vikno.mainloop()",last:1},
+      {t:"vikno.bind('<Button-1>', klik())",bad:"У bind назву функції пишуть без дужок."}]},
+    {g:"Натискання клавіші r фарбує вікно в червоний колір.",L:[
+      {t:"from tkinter import *",first:1},{t:"vikno = Tk()",after:[0]},{t:"def farba(event):",after:[0]},{t:"    if event.char == 'r':",imm:2},{t:"        vikno['bg'] = 'red'",imm:3},{t:"vikno.bind('<Key>', farba)",after:[1,2]},{t:"vikno.mainloop()",last:1},
+      {t:"def farba():",bad:"Обробнику події потрібен параметр event."}]}];
+  let r=0,run=0,err=0;
+  const draw=()=>{
+    const q=P[r],n=q.L.filter(l=>!l.bad).length;let tries=0,ans=[],solved=false;
+    const pool=shuf(q.L.map((l,i)=>i));
+    stage.innerHTML=head(4,r,P.length,run,err)+`<p class="task"><b>Завдання:</b> ${esc(q.g)}<br>Склади програму з рядків. Один рядок зайвий — він з помилкою. Натисни рядок у програмі, щоб повернути його назад.</p>
+    <div class="zone lines" id="zone"></div><p class="lead" style="margin:10px 0 0">Рядки:</p><div class="lines" id="pool"></div>
+    <div class="fb" id="fb"></div><div class="row"><button class="btn main" id="ck">Перевірити</button></div>`;
+    const zone=document.getElementById('zone'),pl=document.getElementById('pool'),fb=document.getElementById('fb'),ck=document.getElementById('ck');
+    const render=()=>{
+      zone.innerHTML=ans.map(i=>`<button class="ln" data-i="${i}">${esc(q.L[i].t)}</button>`).join('');
+      pl.innerHTML=pool.filter(i=>!ans.includes(i)).map(i=>`<button class="ln" data-i="${i}">${esc(q.L[i].t)}</button>`).join('');
+      if(solved)return;
+      zone.querySelectorAll('.ln').forEach(b=>b.onclick=()=>{ans=ans.filter(i=>i!==+b.dataset.i);render()});
+      pl.querySelectorAll('.ln').forEach(b=>b.onclick=()=>{ans.push(+b.dataset.i);render()});
+    };
+    render();
+    ck.onclick=()=>{
+      if(solved){r++;return r<P.length?draw():finish(4,run,err)}
+      const badUsed=ans.find(i=>q.L[i].bad!==undefined);
+      let msg='';
+      if(badUsed!==undefined)msg=`Рядок «${q.L[badUsed].t.trim()}» зайвий. ${q.L[badUsed].bad}`;
+      else if(ans.length<n)msg='Використай усі правильні рядки.';
+      else{const pos={};ans.forEach((i,p)=>pos[i]=p);
+        const wrong=ans.find(i=>{const l=q.L[i];return (l.first&&pos[i]!==0)||(l.last&&pos[i]!==n-1)||(l.after&&l.after.some(a=>pos[a]>pos[i]))||(l.imm!==undefined&&pos[i]!==pos[l.imm]+1)});
+        if(wrong!==undefined)msg=`Рядок «${q.L[wrong].t.trim()}» стоїть не на своєму місці.`}
+      if(!msg){solved=true;const g=Math.max(10,40-10*tries);run+=g;if(live)live.run=run;pop(g);fb.className='fb ok';fb.innerHTML='Програма працює!<small>Спочатку створюємо вікно й обробник, потім привʼязуємо обробник до події, а mainloop() — останнім.</small>';ck.textContent=r<P.length-1?'Наступна програма':'Завершити рівень';zone.querySelectorAll('.ln').forEach(b=>b.classList.add('hit'));render()}
+      else{tries++;err++;if(live)live.err=err;fb.className='fb bad';fb.textContent=msg}
+    };
+  };
+  draw();
+}
+
+function final(){
+  stop();
+  const x=total(),d=new Date().toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'});
+  const txt=()=>`Віконний квест (7 клас, tkinter)\nУчень/учениця: ${fullName()}\nXP: ${x}\nЗвання: ${RANK(x)}\n`+LV.map((l,i)=>`Рівень ${i+1} «${l.n}»: ${S.best[i]} XP, зірок: ${S.stars[i]}`).join('\n')+`\n${d}`;
+  stage.innerHTML=`<h1>Мій результат</h1><p class="lead">${SHEET_URL?'Результати автоматично надходять учителеві в таблицю. Картку можна ще й сфотографувати.':'Зроби скріншот картки або скопіюй результат і надішли вчителеві.'}</p>
+  <div class="card"><div class="lead">${esc(fullName())}</div><div class="x">${x} XP</div><b>${RANK(x)}</b>
+  <table>${LV.map((l,i)=>`<tr><td>${i+1}. ${l.n}</td><td>${stars(S.stars[i])}</td><td>${S.best[i]} XP</td></tr>`).join('')}</table><div class="lead" style="margin-top:10px;font-size:14px">${d}</div></div>
+  <div class="row"><button class="btn main" id="cp">Скопіювати результат</button><button class="btn" id="mp">Карта рівнів</button><span id="cpm" class="lead"></span></div>`;
+  document.getElementById('cp').onclick=async()=>{const m=document.getElementById('cpm');try{await navigator.clipboard.writeText(txt());m.textContent='Скопійовано'}catch(e){m.textContent='Не вдалося скопіювати — зроби скріншот'}};
+  document.getElementById('mp').onclick=home;
+}
+
+const fullName=()=>S.sur+' '+S.first+(S.cls?', '+S.cls:'');
+function login(){
+  stop();
+  stage.innerHTML=`<h1>Віконний квест</h1><p class="lead">Перед грою впиши своє прізвище та ім'я. Їх побачить учитель у твоєму прогресі та результаті.</p>
+  <form class="form" id="lf" novalidate>
+  <label>Прізвище<input type="text" id="fs" autocomplete="family-name" required></label>
+  <label>Ім'я<input type="text" id="ff" autocomplete="given-name" required></label>
+  <label>Клас<input type="text" id="fc" placeholder="наприклад, 7-А"></label>
+  <div class="fb bad" id="lfb"></div>
+  <button class="btn main" type="submit">Почати гру</button></form>`;
+  document.getElementById('lf').onsubmit=e=>{e.preventDefault();
+    const v=id=>document.getElementById(id).value.trim().replace(/\s+/g,' ');
+    const a=v('fs'),b=v('ff'),c=v('fc');const ok=x=>/^[A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30}( [A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30})?$/.test(x);
+    if(!ok(a)||!ok(b)){document.getElementById('lfb').textContent='Впиши справжні прізвище та ім\'я: лише літери, щонайменше 2.';return}
+    S.sur=a;S.first=b;S.cls=c.slice(0,10);if(!S.t0)S.t0=Date.now();save();upd();send('Почав гру');home()};
+  document.getElementById('fs').focus();
+}
+const ov=document.getElementById('ov');
+const fmt=t=>t?new Date(t).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}):'';
+function progress(){
+  const x=total(),mins=S.t0?Math.max(0,Math.round((Date.now()-S.t0)/60000)):0;
+  const st=i=>{const L=S.log[i];if(live&&live.i===i)return 'Грає зараз';if(S.stars[i])return 'Пройдено';if(i===0||S.stars[i-1])return 'Відкрито';return 'Закрито'};
+  document.getElementById('pin').innerHTML=`<div class="who" style="font-size:20px">${esc(S.sur?fullName():'Учня ще не вказано')}</div>
+  <div>Загалом: <b>${x} XP</b> · ${RANK(x)} · рівнів пройдено: <b>${S.stars.filter(Boolean).length} з 5</b>${S.t0?` · у грі ${mins} хв`:''}</div>
+  ${live?`<div class="live">Зараз: рівень ${live.i+1} «${esc(LV[live.i].n)}», ${live.i===1?'пар':'раунд'} ${Math.min(live.r+(live.i===1?0:1),live.n)} з ${live.n}, у рівні ${live.run} XP, помилок ${live.err}</div>`:''}
+  <table class="ptab"><tr><th>Рівень</th><th>Стан</th><th>Зірки</th><th>Краще</th><th>Спроб</th><th>Помилок*</th></tr>
+  ${LV.map((l,i)=>{const L=S.log[i];return `<tr><td>${i+1}. ${esc(l.n)}</td><td>${st(i)}</td><td>${stars(S.stars[i])}</td><td>${S.best[i]} XP</td><td>${L.att||0}</td><td>${L.lastErr??'—'}</td></tr>`}).join('')}</table>
+  <p class="lead" style="font-size:13px;margin-top:8px">* у останньому завершеному проходженні. Оновлено: ${fmt(Date.now())}</p>`;
+  ov.hidden=false;document.getElementById('pc').focus();
+}
+document.getElementById('progBtn').onclick=progress;
+document.getElementById('pc').onclick=()=>{ov.hidden=true};
+ov.onclick=e=>{if(e.target===ov)ov.hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')ov.hidden=true});
+const LV=[
+  {n:'Будівник вікна',d:'Налаштуй заголовок, розмір і колір вікна за замовленням',f:lvl1},
+  {n:'Властивість ↔ код',d:'Знайди пари: властивість вікна та її запис',f:lvl2},
+  {n:'Подієлов',d:'Розпізнай подію на швидкість',f:lvl3},
+  {n:'Знайди баг',d:'Знайди рядок з помилкою в програмі',f:lvl4},
+  {n:'Збери програму',d:'Склади вікно з обробником події з рядків',f:lvl5}];
+document.getElementById('homeBtn').onclick=home;
+addEventListener('resize',()=>{});
+save();upd();flush();home();
+}
+</script>
+</body>
+</html>
