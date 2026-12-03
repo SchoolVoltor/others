@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слайдова майстерня</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружня майстерня для 5 класу, короткі завдання, швидкий відгук
+   IDEA: робочий стіл редактора презентацій — білий слайд, маркери, стрічка ескізів
+   PICTURE: великий інтерактивний слайд у кожному завданні
+   COLOUR and TYPE: карпатська зелень + сонячний жовтий акцент; Nunito
+   LAYOUT: одна колонка, вкладки-кроки зверху, результат унизу */
+:root{color-scheme:light dark;--bg:light-dark(#eef4e8,#10170f);--ink:light-dark(#1c2a1a,#e6efe0);--panel:light-dark(#ffffff,#1a2617);--mute:light-dark(#5b6b57,#a9b8a3);--g:#2c5f2d;--g2:light-dark(#2c5f2d,#8fcf7f);--moss:#97bc62;--sun:#f6c343;--bad:#c4472f;--line:light-dark(#d6e2cc,#2f4229)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:22px max(5vw,16px) 18px;display:flex;gap:16px;align-items:center}
+header svg{flex:none;width:58px;height:58px}
+h1{font-size:clamp(26px,5vw,38px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
+header p{margin:4px 0 0;color:#dfeccf;font-size:15px}
+main{max-width:900px;margin:0 auto;padding:0 max(3vw,12px) 40px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:14px 0 10px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:none;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:8px 14px;font:700 15px Nunito,sans-serif;min-height:44px;cursor:pointer;display:flex;gap:8px;align-items:center}
+nav button[aria-selected=true]{background:var(--g);border-color:var(--g);color:#fff}
+nav b{background:var(--sun);color:#1c2a1a;border-radius:999px;padding:0 8px;font-size:13px}
+.task{display:none;background:var(--panel);border-radius:18px;padding:clamp(14px,3vw,24px);box-shadow:0 2px 0 var(--line)}
+.task.on{display:block}
+h2{margin:0 0 6px;font-size:clamp(22px,4vw,30px);line-height:1.1;color:var(--g2)}
+.mission{background:light-dark(#fff6d8,#2b2814);border-radius:12px;padding:10px 14px;margin:10px 0 12px;font-weight:700}
+.mission small{display:block;font-weight:500;color:var(--mute)}
+.stage{position:relative;width:100%;aspect-ratio:16/9;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #c9d6c0,0 8px 24px rgba(0,0,0,.12);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.stitle{position:absolute;left:4%;top:5%;width:60%;height:15%;display:flex;align-items:center;font-weight:900;color:#2c5f2d;font-size:clamp(16px,4.5vw,34px);border:1.5px dashed #c9d6c0;padding-left:8px}
+.zone{position:absolute;left:50%;top:24%;width:47%;height:72%;border:2.5px dashed #f0b400;border-radius:6px;background:rgba(246,195,67,.12);display:none}
+.zone span{position:absolute;bottom:4px;right:8px;font-size:12px;color:#9a7200;font-weight:800}
+.obj{position:absolute;touch-action:none;cursor:move}
+.obj svg{width:100%;height:100%;display:block}
+.sel{outline:2px dashed #2b7ca8;outline-offset:2px}
+.h{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;background:#fff;border:2.5px solid #2b7ca8;border-radius:50%;touch-action:none;z-index:3}
+.h.side{border-radius:3px;width:18px;height:18px;margin:-9px 0 0 -9px}
+.h.rot{border-radius:50%;background:#2b7ca8}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:800 16px Nunito,sans-serif;cursor:pointer;background:light-dark(#e4eedb,#26361f);color:var(--ink)}
+.btn.main{background:var(--g);color:#fff}
+.btn:focus-visible,nav button:focus-visible,input:focus-visible,.opt:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);cursor:pointer}
+.sw[aria-pressed=true]{border-color:var(--ink)}
+.fb{min-height:28px;font-weight:800;margin-top:6px}
+.fb.ok{color:light-dark(#2c7a2f,#9be38a)}.fb.no{color:var(--bad)}
+.dots{display:flex;gap:6px;margin:4px 0}
+.dots i{width:28px;height:8px;border-radius:4px;background:var(--line)}.dots i.done{background:var(--moss)}
+.list{display:grid;gap:8px;margin-top:8px}
+.row{display:grid;grid-template-columns:28px 92px minmax(0,1fr) auto;gap:10px;align-items:center;background:light-dark(#f5f9f1,#1f2d1b);border-radius:12px;padding:8px}
+.row.hid .th{opacity:.35}.row.hid .nm{color:var(--mute)}
+.num{font-weight:900;text-align:center;color:var(--mute)}
+.th{aspect-ratio:16/9;border-radius:4px;background:#fff;box-shadow:0 0 0 1px #c9d6c0;position:relative;overflow:hidden}
+.th svg{position:absolute;inset:0;width:100%;height:100%}
+.nm{font-weight:800;line-height:1.2}.nm small{display:block;font-weight:600;color:var(--mute);font-size:13px}
+.act{display:flex;gap:4px}
+.ib{width:44px;height:44px;border:0;border-radius:10px;background:var(--panel);color:var(--ink);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 1px var(--line)}
+.ib svg{width:22px;height:22px}
+.ib:disabled{opacity:.3}
+.trash{margin-top:10px;font-size:15px;color:var(--mute)}
+.opt{display:block;width:100%;text-align:left;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 14px;margin:6px 0;min-height:44px;font:700 16px Nunito,sans-serif;cursor:pointer}
+.opt.right{border-color:#43a047;background:light-dark(#e6f4e0,#1d3a1a)}.opt.wrong{border-color:var(--bad);background:light-dark(#fbe7e2,#3a1f1a)}
+.q{margin-bottom:18px}.q p{margin:0 0 4px;font-weight:800}
+.show{position:fixed;inset:0;background:#0d140c;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:20;padding:16px;gap:14px}
+.show.on{display:flex}
+.show .th{width:min(94vw,820px)}
+.show .row2{display:flex;gap:10px;align-items:center;color:#fff;font-weight:800}
+#result{margin-top:22px;background:var(--g);color:#fff;border-radius:18px;padding:clamp(16px,3vw,26px)}
+#result h2{color:#fff}
+#result label{font-weight:700;display:block;margin:8px 0 4px}
+#result input,#result select{width:100%;max-width:380px;font:600 16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:0;min-height:44px}
+.big{font-size:clamp(40px,9vw,64px);font-weight:900;line-height:1;color:var(--sun)}
+.bars{display:grid;gap:6px;margin:12px 0}
+.bar{display:grid;grid-template-columns:120px minmax(0,1fr) 54px;gap:8px;align-items:center;font-size:15px}
+.bar div{height:12px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden}.bar div i{display:block;height:100%;background:var(--sun)}
+.bar span:last-child{text-align:right;white-space:nowrap}
+@media(max-width:600px){.row{grid-template-columns:22px 70px minmax(0,1fr);}.act{grid-column:1/-1;justify-content:flex-end}.bar{grid-template-columns:96px minmax(0,1fr) 50px}}
+.hb{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.hb .btn{background:#fff;color:#2c5f2d}#who{font-size:14px;color:#dfeccf;text-align:right}
+.ov{position:fixed;inset:0;background:rgba(10,20,10,.6);display:grid;place-items:center;z-index:30;padding:14px}
+.ov[hidden]{display:none}
+.panel{background:var(--panel);color:var(--ink);border-radius:18px;padding:20px;width:min(560px,100%);max-height:92vh;overflow:auto}
+.panel h2{margin-bottom:10px}.panel label{display:block;font-weight:700;margin:10px 0 4px}
+.panel input{width:100%;font:600 16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);min-height:44px;background:var(--bg);color:var(--ink)}
+.ptab{width:100%;border-collapse:collapse;font-size:15px;margin:10px 0}.ptab td,.ptab th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}.ptab td:nth-child(n+3),.ptab th:nth-child(n+3){text-align:right;white-space:nowrap}
+.live{background:light-dark(#fff6d8,#2b2814);border-radius:10px;padding:8px 12px;margin-top:8px;font-weight:700}
+@media(prefers-reduced-motion:no-preference){.fb.ok{animation:pop .4s}@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}}}
+</style>
+</head>
+<body>
+<header>
+<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="3" y="9" width="54" height="38" rx="4" fill="#fff"/><polygon points="9,43 22,22 34,43" fill="#2c5f2d"/><polygon points="24,43 38,17 52,43" fill="#97bc62"/><circle cx="46" cy="17" r="5" fill="#f6c343"/><rect x="26" y="47" width="8" height="7" fill="#dfeccf"/></svg>
+<div><h1>Слайдова майстерня</h1><p>Зображення на слайдах і впорядкування слайдів · 5 клас</p></div>
+<div class="hb"><button class="btn" id="progBtn">Прогрес</button><span id="who"></span></div>
+</header>
+<main>
+<nav role="tablist" id="tabs"></nav>
+
+<section class="task on" id="t-m" role="tabpanel">
+<h2>1. Маркери зображення</h2>
+<div class="dots" id="mdots"></div>
+<div class="mission" id="mtext"></div>
+<div class="stage" id="ms"><div class="stitle">Карпати</div><div class="zone" id="zone"><span>місце для картинки</span></div></div>
+<div class="tools"><button class="btn main" id="mcheck">Перевірити</button><button class="btn" id="mreset">Почати спочатку</button></div>
+<div class="fb" id="mfb" aria-live="polite"></div>
+</section>
+
+<section class="task" id="t-t" role="tabpanel">
+<h2>2. Ялинка з фігур</h2>
+<div class="mission">Намалюй ялинку: 3 зелені трикутники — крона, коричневий прямокутник — стовбур під кроною, жовта зірка — на верхівці.<small>Торкнись фігури, щоб вибрати її. Тягни — переміщуй, синій маркер у куті — змінюй розмір.</small></div>
+<div class="tools" id="add"></div>
+<div class="stage" id="ts"></div>
+<div class="tools" id="sws"></div>
+<div class="tools"><button class="btn" id="front">На передній план</button><button class="btn" id="back">На задній план</button><button class="btn" id="del">Видалити фігуру</button></div>
+<div class="tools"><button class="btn main" id="tcheck">Перевірити ялинку</button></div>
+<div class="fb" id="tfb" aria-live="polite"></div>
+</section>
+
+<section class="task" id="t-s" role="tabpanel">
+<h2>3. Впорядкуй слайди</h2>
+<div class="mission">Наведи лад у презентації «Тварини Карпат»:
+<small>1) порядок: титульний → Ведмідь → Олень → Рись → «Дякую за увагу!»; 2) приховай слайд «Чернетка»; 3) видали зайву копію слайда «Рись». Потім перевір у режимі показу.</small></div>
+<div class="list" id="sl"></div>
+<div class="trash" id="trash"></div>
+<div class="tools"><button class="btn" id="play">▶ Показ</button><button class="btn main" id="scheck">Перевірити</button></div>
+<div class="fb" id="sfb" aria-live="polite"></div>
+</section>
+
+<section class="task" id="t-q" role="tabpanel">
+<h2>4. Що зробити?</h2>
+<div class="mission">Обери правильну дію для кожної ситуації. Перша відповідь зараховується.</div>
+<div id="qs"></div>
+<div class="fb" id="qfb" aria-live="polite"></div>
+</section>
+
+<section id="result">
+<h2>Мій результат</h2>
+<div id="rwho" style="font-size:20px;font-weight:800"></div>
+<div class="bars" id="bars"></div>
+<div class="big" id="total">0 з 12</div>
+<div class="tools"><button class="btn" id="copy" style="background:var(--sun);color:#1c2a1a">Скопіювати результат</button></div>
+<div id="cfb" style="font-weight:700;min-height:24px"></div>
+<p style="font-size:15px;color:#dfeccf;margin:0" id="rnote">Результати автоматично надходять учителеві в таблицю. Можна ще скопіювати їх або зробити знімок екрана.</p>
+</section>
+</main>
+
+<div class="ov" id="login" hidden><form class="panel" id="lf" novalidate><h2>Слайдова майстерня</h2><p style="margin:0">Перед грою впиши своє прізвище та ім'я. Їх побачить учитель у твоєму прогресі та результаті.</p>
+<label for="fs">Прізвище</label><input id="fs" autocomplete="family-name" required>
+<label for="ff">Ім'я</label><input id="ff" autocomplete="given-name" required>
+<label for="fc">Клас (за бажанням)</label><input id="fc" placeholder="наприклад, 5-А">
+<div class="fb no" id="lfb"></div><button class="btn main" type="submit" style="width:100%">Почати гру</button></form></div>
+<div class="ov" id="ov" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="pt" style="margin:0">Прогрес учня</h2><button class="btn" id="pc">Закрити</button></div><div id="pin"></div><button class="btn" id="other" style="margin-top:8px">Інший учень на цьому телефоні</button></div></div>
+<div class="show" id="show"><div class="th" id="shs"></div><div class="row2"><button class="ib" id="sp" aria-label="Попередній">‹</button><span id="sn"></span><button class="ib" id="sx" aria-label="Наступний">›</button><button class="btn" id="sc">Вийти</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const names={m:'Маркери',t:'Ялинка',s:'Слайди',q:'Ситуації'};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Google Таблиця: адреса вебзастосунку Apps Script і секретний ключ (той самий, що в скрипті) */
+const SHEET_URL='https://script.google.com/macros/s/AKfycby9Q3AwLQhAE-QeBXHND3lCE_9avDV7sauzJDKFz2Gs773BU8znk8Hqv6Sar-k7THU/exec';
+const SHEET_KEY='sm5-Kq7v2Rx9Lw';
+const LS='sm5',LQ='sm5q';
+const blank=()=>({sur:'',first:'',cls:'',id:'',t0:0,pts:{m:0,t:0,s:0,q:0},log:{m:{},t:{},s:{},q:{}}});
+let S=blank();
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&v.pts&&v.log)S=Object.assign(S,v)}catch(e){}
+if(!S.id)S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+Object.values(S.log).forEach(l=>{l.cur=0});
+const pts=S.pts;
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const total=()=>pts.m+pts.t+pts.s+pts.q;
+const fullName=()=>S.sur+' '+S.first+(S.cls?', '+S.cls:'');
+let Qu=[];try{Qu=JSON.parse(localStorage.getItem(LQ))||[]}catch(e){}
+const post=b=>fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:b});
+function send(ev,o={}){
+  if(!SHEET_URL)return;
+  Qu.push(JSON.stringify({key:SHEET_KEY,id:S.id,sur:S.sur,first:S.first,cls:S.cls,event:ev,m:pts.m,t:pts.t,s:pts.s,q:pts.q,total:total(),...o}));
+  try{localStorage.setItem(LQ,JSON.stringify(Qu.slice(-60)))}catch(e){}
+  flush();
+}
+let busy=false;
+async function flush(){
+  if(busy||!Qu.length||!SHEET_URL)return;busy=true;
+  while(Qu.length){try{await post(Qu[0]);Qu.shift()}catch(e){break}}
+  try{localStorage.setItem(LQ,JSON.stringify(Qu.slice(-60)))}catch(e){}
+  busy=false;
+}
+addEventListener('online',flush);setInterval(flush,30000);
+const stageNo=k=>({m:1,t:2,s:3,q:4})[k];
+let liveK='m';
+function startStage(k){liveK=k;const L=S.log[k];if(L.cur||!S.sur)return;L.cur=1;L.att=(L.att||0)+1;if(!L.first)L.first=Date.now();save();send('Почав етап '+stageNo(k),{stage:stageNo(k)});}
+function award(k,p,done){
+  const L=S.log[k];L.chk=(L.chk||0)+1;L.last=p;
+  if(p>pts[k]){pts[k]=p;}
+  if(done&&!L.doneAt){L.doneAt=Date.now();}
+  save();score();
+  if(done||p===3)send('Завершив етап '+stageNo(k),{stage:stageNo(k),stagePts:p});
+  else if(p>0)send('Перевірка етапу '+stageNo(k),{stage:stageNo(k),stagePts:p});
+}
+const H=56.25; // висота слайда в умовних одиницях (ширина 100)
+const pct=(o)=>`left:${o.x}%;top:${o.y/H*100}%;width:${o.w}%;height:${o.h/H*100}%`;
+const unit=(st,dx,dy)=>{const r=st.getBoundingClientRect();return [dx/r.width*100,dy/r.width*100]};
+const ico={up:'<path d="M12 5l-7 8h14z" fill="currentColor"/>',down:'<path d="M12 19l-7-8h14z" fill="currentColor"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',eyeoff:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2.5"/>',bin:'<path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+
+/* ---------- вкладки й підсумок ---------- */
+const tabs=[['m','Маркери'],['t','Ялинка'],['s','Слайди'],['q','Ситуації']];
+function nav(){$('tabs').innerHTML=tabs.map(([k,t],i)=>`<button role="tab" data-k="${k}" aria-selected="${$('t-'+k).classList.contains('on')}">${i+1}. ${t} <b>${fmt(pts[k])}/3</b></button>`).join('')}
+const fmt=n=>String(n).replace('.',',');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('.task').forEach(s=>s.classList.toggle('on',s.id==='t-'+b.dataset.k));nav();startStage(b.dataset.k);});
+function score(){nav();const tot=pts.m+pts.t+pts.s+pts.q;$('bars').innerHTML=tabs.map(([k])=>`<div class="bar"><span>${names[k]}</span><div><i style="width:${pts[k]/3*100}%"></i></div><span>${fmt(pts[k])} з 3</span></div>`).join('');$('total').textContent=fmt(tot)+' з 12';$('who').textContent=S.sur?fullName():'';$('rwho').textContent=S.sur?fullName():'';}
+$('copy').addEventListener('click',async()=>{const t=`${fullName()} — Слайдова майстерня: `+tabs.map(([k])=>`${names[k]} ${fmt(pts[k])}/3`).join(', ')+`. Разом ${fmt(pts.m+pts.t+pts.s+pts.q)} з 12.`;try{await navigator.clipboard.writeText(t);$('cfb').textContent='Скопійовано!'}catch(e){$('cfb').textContent=t}});
+
+/* ---------- 1. маркери ---------- */
+const pic=`<svg viewBox="0 0 40 30" preserveAspectRatio="none"><rect width="40" height="30" fill="#bfe3f2"/><circle cx="31" cy="7" r="3.5" fill="#f6c343"/><polygon points="0,30 11,10 22,30" fill="#5e7f64"/><polygon points="11,30 24,6 37,30" fill="#3e6b48"/><polygon points="24,6 21.5,11 23,10.5 24.5,12 26,10.5 27,11" fill="#fff"/><rect y="25" width="40" height="5" fill="#97bc62"/></svg>`;
+const missions=['Збільш картинку так, щоб вона займала приблизно половину ширини слайда, і не спотвори її.|Тягни за круглі кутові маркери. Квадратні бічні маркери розтягують картинку.','Поверни картинку на невеликий кут — від 10° до 20°.|Тягни синій маркер над картинкою.','Перемісти картинку в жовту рамку справа, щоб вона не закривала заголовок.|Тягни картинку за середину.'];
+let mi=0,img;
+const ms=$('ms');
+function mReset(){img={x:8,y:24,w:24,h:18,r:0};mi=0;$('mfb').textContent='';mDraw();score();}
+function mDraw(){
+  let el=$('img');if(!el){el=document.createElement('div');el.id='img';el.className='obj sel';ms.appendChild(el);}
+  el.style.cssText=pct(img)+`;transform:rotate(${img.r}deg)`;
+  el.innerHTML=pic+[['nw',0,0],['ne',100,0],['sw',0,100],['se',100,100]].map(([k,x,y])=>`<i class="h" data-h="${k}" style="left:${x}%;top:${y}%"></i>`).join('')+[['n',50,0],['s',50,100],['w',0,50],['e',100,50]].map(([k,x,y])=>`<i class="h side" data-h="${k}" style="left:${x}%;top:${y}%"></i>`).join('')+`<i class="h rot" data-h="rot" style="left:50%;top:-34px"></i>`;
+  $('zone').style.display=mi===2?'block':'none';
+  $('mdots').innerHTML=missions.map((_,i)=>`<i class="${i<mi?'done':''}"></i>`).join('');
+  const [a,b]=(missions[mi]||'Усі три завдання виконано!|Можна переходити до наступної вкладки.').split('|');
+  $('mtext').innerHTML=`${a}<small>${b}</small>`;
+}
+let drag=null;
+ms.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('[data-h],#img');if(!t)return;e.preventDefault();ms.setPointerCapture(e.pointerId);
+  drag={k:t.dataset.h||'move',sx:e.clientX,sy:e.clientY,o:{...img}};
+});
+ms.addEventListener('pointermove',e=>{
+  if(!drag)return;const o=drag.o;const [dx,dy]=unit(ms,e.clientX-drag.sx,e.clientY-drag.sy);const k=drag.k,ar=o.h/o.w;let n={...o};
+  if(k==='move'){n.x=o.x+dx;n.y=o.y+dy;}
+  else if(k==='rot'){const r=ms.getBoundingClientRect();const cx=r.left+(o.x+o.w/2)/100*r.width,cy=r.top+(o.y+o.h/2)/100*r.width;n.r=Math.round(Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI+90);}
+  else if(k.length===2){const w=Math.max(6,o.w+(k[1]==='e'?dx:-dx));n.w=w;n.h=w*ar;if(k[1]==='w')n.x=o.x+o.w-w;if(k[0]==='n')n.y=o.y+o.h-n.h;}
+  else{if(k==='e')n.w=Math.max(6,o.w+dx);if(k==='w'){n.w=Math.max(6,o.w-dx);n.x=o.x+o.w-n.w;}if(k==='s')n.h=Math.max(4,o.h+dy);if(k==='n'){n.h=Math.max(4,o.h-dy);n.y=o.y+o.h-n.h;}}
+  img=n;mDraw();
+});
+ms.addEventListener('pointerup',()=>drag=null);ms.addEventListener('pointercancel',()=>drag=null);
+const say=(id,ok,t)=>{const f=$(id);f.className='fb '+(ok?'ok':'no');f.textContent=t;};
+$('mcheck').addEventListener('click',()=>{
+  if(mi>2)return say('mfb',true,'Готово! Усі 3 бали твої.');
+  const dist=Math.abs(img.h/img.w-0.75)/0.75,rot=((img.r%360)+540)%360-180,cx=img.x+img.w/2,cy=img.y+img.h/2;
+  let ok=false,msg='';
+  if(mi===0){if(dist>0.06)msg='Картинка спотворена: її розтягнуто бічним маркером. Натисни «Почати спочатку» і користуйся кутовими.';else if(img.w<45)msg='Ще трохи більше — приблизно половина ширини слайда.';else if(img.w>62)msg='Завелика: картинка займає більше половини слайда.';else ok=true;}
+  if(mi===1){const a=Math.abs(rot);ok=a>=10&&a<=20;msg=a<10?'Кут замалий — поверни сильніше.':'Кут завеликий — поверни назад трохи.';}
+  if(mi===2){ok=cx>=50&&cx<=97&&cy>=13.5&&cy<=54&&img.y>=11;msg='Картинка ще не в жовтій рамці або закриває заголовок.';if(dist>0.06){ok=false;msg='Картинка спотворена — спершу виправ пропорції.';}}
+  if(ok){mi++;award('m',mi,mi>2);say('mfb',true,mi>2?'Чудово! Усі завдання з маркерами виконано.':'Правильно! Наступне завдання.');mDraw();score();}else say('mfb',false,msg);
+});
+$('mreset').addEventListener('click',mReset);
+
+/* ---------- 2. ялинка ---------- */
+const ts=$('ts');const COL={'2e7d32':'зелений','43a047':'світло-зелений','1b5e20':'темно-зелений','7a5230':'коричневий','f6c343':'жовтий','4fa3d1':'синій','d94b3d':'червоний','ffffff':'білий'};
+const GREEN=['2e7d32','43a047','1b5e20'];
+const SH={tri:['Трикутник','<polygon points="50,0 100,100 0,100"/>','2e7d32',[22,16]],rect:['Прямокутник','<rect width="100" height="100"/>','7a5230',[8,10]],star:['Зірка','<polygon points="50,0 61,35 98,35 68,57 79,92 50,70 21,92 32,57 2,35 39,35"/>','f6c343',[8,8]],oval:['Коло','<ellipse cx="50" cy="50" rx="50" ry="50"/>','4fa3d1',[10,10]]};
+let shapes=[],sel=null,nid=1;
+$('add').innerHTML=Object.entries(SH).map(([k,v])=>`<button class="btn" data-a="${k}">+ ${v[0]}</button>`).join('');
+$('sws').innerHTML=Object.entries(COL).map(([c,n])=>`<button class="sw" data-c="${c}" style="background:#${c}" aria-label="${n}" aria-pressed="false"></button>`).join('');
+$('add').addEventListener('click',e=>{const k=e.target.dataset.a;if(!k)return;const [w,h]=SH[k][3];const s={id:nid++,t:k,x:50-w/2+(shapes.length%4)*3,y:H/2-h/2,w,h,c:SH[k][2]};shapes.push(s);sel=s.id;tDraw();});
+function tDraw(){
+  ts.innerHTML=shapes.map(s=>`<div class="obj${s.id===sel?' sel':''}" data-id="${s.id}" style="${pct(s)}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" fill="#${s.c}" stroke="rgba(0,0,0,.25)" stroke-width="1.5" vector-effect="non-scaling-stroke">${SH[s.t][1]}</svg>${s.id===sel?'<i class="h" data-h="se" style="left:100%;top:100%"></i>':''}</div>`).join('')||'<p style="position:absolute;inset:0;display:grid;place-items:center;color:#8a9a85;margin:0;font-weight:700">Додай першу фігуру кнопками вище</p>';
+  const cur=shapes.find(s=>s.id===sel);document.querySelectorAll('.sw').forEach(b=>b.setAttribute('aria-pressed',String(!!cur&&cur.c===b.dataset.c)));
+}
+let td=null;
+ts.addEventListener('pointerdown',e=>{const o=e.target.closest('.obj');if(!o){sel=null;tDraw();return;}e.preventDefault();sel=+o.dataset.id;const s=shapes.find(z=>z.id===sel);td={k:e.target.dataset.h||'move',sx:e.clientX,sy:e.clientY,o:{...s},s};ts.setPointerCapture(e.pointerId);tDraw();});
+ts.addEventListener('pointermove',e=>{if(!td)return;const [dx,dy]=unit(ts,e.clientX-td.sx,e.clientY-td.sy);if(td.k==='move'){td.s.x=td.o.x+dx;td.s.y=td.o.y+dy;}else{td.s.w=Math.max(3,td.o.w+dx);td.s.h=Math.max(3,td.o.h+dy);}tDraw();});
+ts.addEventListener('pointerup',()=>td=null);ts.addEventListener('pointercancel',()=>td=null);
+$('sws').addEventListener('click',e=>{const c=e.target.dataset.c;const s=shapes.find(z=>z.id===sel);if(!c)return;if(!s)return say('tfb',false,'Спершу торкнись фігури, якій треба змінити колір.');s.c=c;tDraw();});
+const move=f=>{const i=shapes.findIndex(z=>z.id===sel);if(i<0)return say('tfb',false,'Спершу вибери фігуру.');const [s]=shapes.splice(i,1);f?shapes.push(s):shapes.unshift(s);tDraw();};
+$('front').addEventListener('click',()=>move(true));$('back').addEventListener('click',()=>move(false));
+$('del').addEventListener('click',()=>{shapes=shapes.filter(z=>z.id!==sel);sel=null;tDraw();});
+$('tcheck').addEventListener('click',()=>{
+  const tr=shapes.filter(s=>s.t==='tri'&&GREEN.includes(s.c));let p=0;const tips=[];
+  if(tr.length>=3)p++;else tips.push(`зелених трикутників ${tr.length}, а потрібно 3`);
+  if(tr.length){const cx=tr.reduce((a,s)=>a+s.x+s.w/2,0)/tr.length,top=Math.min(...tr.map(s=>s.y)),bot=Math.max(...tr.map(s=>s.y+s.h));
+    const tk=shapes.find(s=>s.t==='rect'&&s.c==='7a5230'&&Math.abs(s.x+s.w/2-cx)<9&&s.y>bot-s.h*0.9&&s.y<bot+3);
+    if(tk)p++;else tips.push('коричневий стовбур має стояти просто під кроною, посередині');
+    const st=shapes.find(s=>s.t==='star'&&s.c==='f6c343'&&Math.abs(s.x+s.w/2-cx)<9&&s.y+s.h/2<top+4);
+    if(st)p++;else tips.push('жовта зірка має бути на самій верхівці');
+    if(tk&&shapes.indexOf(tk)>Math.max(...tr.map(s=>shapes.indexOf(s)))&&tk.y<bot)tips.push('порада: стовбур закриває крону — перенеси його на задній план');
+  }else tips.push('стовбур і зірку перевіримо, коли з’явиться крона');
+  award('t',p,p===3);
+  say('tfb',p===3,p===3?'Ялинка готова! 3 бали.':`Бали: ${p} з 3. Що виправити: ${tips.join('; ')}.`);
+});
+tDraw();
+
+/* ---------- 3. слайди ---------- */
+const look={tit:['#2c5f2d','#fff'],ved:['#fff','#2c5f2d'],ol:['#fff','#2c5f2d'],ris:['#fff','#2c5f2d'],end:['#2c5f2d','#fff'],draft:['#f2f2f2','#888']};
+const glyph={tit:'<polygon points="110,80 140,35 170,80" fill="#97bc62"/>',ved:'<circle cx="140" cy="55" r="18" fill="#7a5230"/><circle cx="126" cy="40" r="7" fill="#7a5230"/><circle cx="154" cy="40" r="7" fill="#7a5230"/>',ol:'<path d="M130 70 v-25 M150 70 v-25 M128 45 l-10 -12 M152 45 l10 -12" stroke="#a0522d" stroke-width="4"/><ellipse cx="140" cy="52" rx="16" ry="11" fill="#a0522d"/>',ris:'<circle cx="140" cy="55" r="16" fill="#c9a26b"/><polygon points="126,44 128,28 136,40" fill="#c9a26b"/><polygon points="154,44 152,28 144,40" fill="#c9a26b"/>',end:'<circle cx="140" cy="52" r="16" fill="#f6c343"/>',draft:'<path d="M110 40h60M110 55h45M110 70h55" stroke="#bbb" stroke-width="4"/>'};
+const thumb=s=>{const [bg,fg]=look[s.k];return `<svg viewBox="0 0 180 101" aria-hidden="true"><rect width="180" height="101" fill="${bg}"/><text x="10" y="24" font-family="Nunito,sans-serif" font-weight="900" font-size="15" fill="${fg}">${s.t}</text>${glyph[s.k]}</svg>`};
+const start=[{id:1,k:'end',t:'Дякую за увагу!'},{id:2,k:'ris',t:'Рись'},{id:3,k:'tit',t:'Тварини Карпат'},{id:4,k:'draft',t:'Чернетка'},{id:5,k:'ved',t:'Ведмідь бурий'},{id:6,k:'ris',t:'Рись',copy:1},{id:7,k:'ol',t:'Олень'}];
+let sl=start.map(s=>({...s,h:false})),gone=[];
+function sDraw(){
+  $('sl').innerHTML=sl.map((s,i)=>`<div class="row${s.h?' hid':''}"><span class="num">${i+1}</span><div class="th">${thumb(s)}</div><div class="nm">${s.t}${s.h?'<small>прихований</small>':''}</div><div class="act"><button class="ib" data-a="up" data-i="${i}" aria-label="Вище" ${i?'':'disabled'}>${svgI('up')}</button><button class="ib" data-a="down" data-i="${i}" aria-label="Нижче" ${i<sl.length-1?'':'disabled'}>${svgI('down')}</button><button class="ib" data-a="hide" data-i="${i}" aria-label="${s.h?'Показати':'Приховати'}">${svgI(s.h?'eyeoff':'eye')}</button><button class="ib" data-a="del" data-i="${i}" aria-label="Видалити">${svgI('bin')}</button></div></div>`).join('');
+  $('trash').innerHTML=gone.length?`Видалено: ${gone.map(s=>s.t).join(', ')} · <button class="btn" id="undo" style="min-height:36px;padding:4px 12px">↶ Скасувати видалення</button>`:'';
+}
+$('sl').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='up')[sl[i-1],sl[i]]=[sl[i],sl[i-1]];if(a==='down')[sl[i+1],sl[i]]=[sl[i],sl[i+1]];if(a==='hide')sl[i].h=!sl[i].h;if(a==='del')gone.push({...sl.splice(i,1)[0],at:i});sDraw();});
+$('trash').addEventListener('click',e=>{if(e.target.id!=='undo')return;const s=gone.pop();sl.splice(s.at,0,s);sDraw();});
+$('scheck').addEventListener('click',()=>{
+  const seq=sl.filter(s=>s.k!=='draft').map(s=>s.k).join(','),dr=sl.find(s=>s.k==='draft'),ris=sl.filter(s=>s.k==='ris').length;let p=0;const tips=[];
+  const delOk=ris===1&&gone.every(s=>s.k==='ris')&&dr;if(delOk)p++;else tips.push(!dr?'«Чернетку» треба приховати, а не видаляти':ris>1?'копію «Рисі» ще не видалено':'видалено зайвий слайд — скористайся «Скасувати видалення»');
+  if(dr&&dr.h)p++;else if(dr)tips.push('«Чернетка» ще не прихована');
+  if(seq==='tit,ved,ol,ris,end')p++;else tips.push('порядок ще не той: титульний → Ведмідь → Олень → Рись → Дякую');
+  award('s',p,p===3);say('sfb',p===3,p===3?'Презентація в порядку! 3 бали.':`Бали: ${p} з 3. Що виправити: ${tips.join('; ')}.`);
+});
+let si=0,vis=[];
+const sShow=()=>{$('shs').innerHTML=thumb(vis[si]);$('sn').textContent=`${si+1} / ${vis.length}`;};
+$('play').addEventListener('click',()=>{vis=sl.filter(s=>!s.h);if(!vis.length)return;si=0;sShow();$('show').classList.add('on');$('sx').focus();});
+$('sx').addEventListener('click',()=>{if(si<vis.length-1){si++;sShow();}else $('show').classList.remove('on');});
+$('sp').addEventListener('click',()=>{if(si>0){si--;sShow();}});
+$('sc').addEventListener('click',()=>$('show').classList.remove('on'));
+document.addEventListener('keydown',e=>{if(!$('show').classList.contains('on'))return;if(e.key==='Escape')$('show').classList.remove('on');if(e.key==='ArrowRight')$('sx').click();if(e.key==='ArrowLeft')$('sp').click();});
+sDraw();
+
+/* ---------- 4. ситуації ---------- */
+const Q=[['Фото тварини таке велике, що закриває заголовок.',['Потягнути кутовий маркер до центру','Потягнути бічний маркер','Видалити заголовок'],0],
+['На фото збоку видно зайвий паркан.',['Повернути фото','Обтинання','Перенести на задній план'],1],
+['Сонце сховалося за горою, а має бути попереду.',['Видалити гору','Перенести сонце на передній план','Зменшити сонце'],1],
+['Потрібен ще один такий самий слайд, але з іншою твариною.',['Дублювати слайд','Створити порожній слайд і все намалювати знову','Приховати слайд'],0],
+['Слайд хочемо залишити у файлі, але не показувати глядачам.',['Видалити слайд','Перемістити його в кінець','Приховати слайд'],2],
+['Знайшли гарне фото в інтернеті без зазначеної ліцензії.',['Можна брати, це ж для школи','Краще зробити власне фото або взяти з вільною ліцензією','Можна, якщо трохи обтяти'],1]];
+const ans=Array(Q.length).fill(null);
+$('qs').innerHTML=Q.map(([q,o],i)=>`<div class="q"><p>${i+1}. ${q}</p>${o.map((t,j)=>`<button class="opt" data-q="${i}" data-j="${j}">${t}</button>`).join('')}</div>`).join('');
+$('qs').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;const i=+b.dataset.q,j=+b.dataset.j;if(ans[i]!==null)return;ans[i]=j;
+  b.classList.add(j===Q[i][2]?'right':'wrong');if(j!==Q[i][2])b.parentNode.querySelectorAll('.opt')[Q[i][2]].classList.add('right');
+  const ok=ans.filter((a,k)=>a===Q[k][2]).length;if(ans.every(a=>a!==null)){award('q',ok/2,true);say('qfb',ok>=5,`Правильно ${ok} з ${Q.length} — ${fmt(ok/2)} з 3 балів.`);}});
+
+mReset();
+if(!SHEET_URL)$('rnote').textContent='Скопіюй результат і встав у класний чат або зроби знімок екрана цього блоку.';
+
+/* ---------- вхід і прогрес ---------- */
+function login(){$('login').hidden=false;$('fs').value=S.sur;$('ff').value=S.first;$('fc').value=S.cls;$('fs').focus();}
+$('lf').addEventListener('submit',e=>{e.preventDefault();
+  const v=id=>$(id).value.trim().replace(/\s+/g,' ');const a=v('fs'),b=v('ff'),c=v('fc');
+  const ok=x=>/^[A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30}( [A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30})?$/.test(x);
+  if(!ok(a)||!ok(b)){$('lfb').textContent="Впиши справжні прізвище та ім'я: лише літери, щонайменше 2.";return;}
+  S.sur=a;S.first=b;S.cls=c.slice(0,10);if(!S.t0)S.t0=Date.now();save();$('login').hidden=true;score();send('Почав гру');startStage(liveK);});
+const tfmt=t=>t?new Date(t).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}):'—';
+function progress(){
+  const mins=S.t0?Math.max(0,Math.round((Date.now()-S.t0)/60000)):0;
+  const st=k=>{const L=S.log[k];if(L.doneAt&&pts[k]===3)return 'Виконано';if(L.doneAt)return 'Завершено';if(L.cur&&k===liveK)return 'Грає зараз';if(L.att)return 'Розпочато';return 'Не почато'};
+  $('pin').innerHTML=`<div style="font-size:20px;font-weight:800;margin-top:8px">${esc(S.sur?fullName():'Учня ще не вказано')}</div>
+  <div>Разом: <b>${fmt(total())} з 12</b> · етапів на 3 бали: <b>${tabs.filter(([k])=>pts[k]===3).length} з 4</b>${S.t0?` · у грі ${mins} хв`:''}</div>
+  <div class="live">Зараз: етап ${stageNo(liveK)} «${names[liveK]}»</div>
+  <table class="ptab"><tr><th>Етап</th><th>Стан</th><th>Бали</th><th>Перевірок</th></tr>
+  ${tabs.map(([k])=>{const L=S.log[k];return `<tr><td>${stageNo(k)}. ${names[k]}</td><td>${st(k)}</td><td>${fmt(pts[k])} з 3</td><td>${L.chk||0}</td></tr>`}).join('')}</table>
+  <p style="font-size:13px;color:var(--mute);margin:0">Бали — найкращий результат етапу. Неотримані дані: ${Qu.length}. Оновлено: ${tfmt(Date.now())}</p>`;
+  $('ov').hidden=false;$('pc').focus();
+}
+$('progBtn').addEventListener('click',progress);
+$('pc').addEventListener('click',()=>{$('ov').hidden=true});
+$('ov').addEventListener('click',e=>{if(e.target===$('ov'))$('ov').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('ov').hidden=true});
+$('other').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно? Бали цього учня зникнуть з телефона. Натисни ще раз';return;}
+  const id=S.id;S=blank();S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);save();location.reload();});
+if(!S.sur)login();else{send('Повернувся до гри');startStage('m');}
+flush();
+}
+</script>
+</body>
+</html>
