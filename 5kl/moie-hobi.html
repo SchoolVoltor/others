@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Моє хобі — презентація</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: дружній конструктор для 5 класу, кроки й підказки
+   IDEA: робочий стіл автора презентації — живий слайд угорі, поля під ним
+   PICTURE: великий попередній перегляд поточного слайда 16:9
+   COLOUR and TYPE: глибокий синій + теплий помаранчевий акцент; Nunito
+   LAYOUT: одна колонка: про тебе → слайди (вкладки 1–5) → показ і здача */
+:root{color-scheme:light dark;--bg:light-dark(#eef2fb,#0f1424);--ink:light-dark(#18203a,#e6ebf8);--panel:light-dark(#fff,#182038);--mute:light-dark(#5a6482,#a3acc7);--line:light-dark(#d6ddef,#2b3556);--b:#2747a8;--b2:light-dark(#2747a8,#8ea8ff);--or:#ff8a3d;--ok:#2e9e5b;--bad:#d2452f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--b);color:#fff;padding:20px max(5vw,16px) 16px}
+h1{margin:0;font-size:clamp(26px,5vw,38px);line-height:1.05;font-weight:900}
+header p{margin:4px 0 0;color:#d6e0ff;font-size:15px}
+.bar{height:10px;background:rgba(255,255,255,.25);border-radius:5px;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--or);width:0;transition:width .3s}
+main{max-width:860px;margin:0 auto;padding:16px max(3vw,12px) 40px;display:grid;gap:16px}
+section{background:var(--panel);border-radius:18px;padding:clamp(14px,3vw,22px)}
+h2{margin:0 0 10px;font-size:clamp(21px,4vw,27px);line-height:1.1;color:var(--b2)}
+label{display:block;font-weight:800;margin:10px 0 4px}
+label small{font-weight:600;color:var(--mute)}
+input[type=text],textarea{width:100%;font:600 16px Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+textarea{min-height:70px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:44px;font:800 16px Nunito,sans-serif;cursor:pointer;background:light-dark(#e3e9f8,#26304f);color:var(--ink)}
+.btn.main{background:var(--b);color:#fff}.btn.or{background:var(--or);color:#1b1b1b}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.tab:focus-visible,.th:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.themes{display:flex;gap:10px;flex-wrap:wrap}
+.th{width:54px;height:54px;border-radius:12px;border:3px solid transparent;cursor:pointer;display:grid;place-items:center;font-weight:900;color:#fff}
+.th[aria-pressed=true]{border-color:var(--ink)}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.tab{flex:none;border:2px solid var(--line);background:var(--panel);color:var(--ink);border-radius:12px;padding:6px 12px;min-height:44px;font:800 15px Nunito,sans-serif;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab[aria-selected=true]{background:var(--b);border-color:var(--b);color:#fff}
+.tab b{width:10px;height:10px;border-radius:50%;background:var(--line)}.tab b.ok{background:var(--ok)}
+/* слайд */
+.sl{container-type:inline-size;position:relative;width:100%;aspect-ratio:16/9;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 8px 22px rgba(0,0,0,.15);background:var(--sbg);color:var(--sink);margin:12px 0}
+.sl .ttl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 7cqw;background:var(--sac);color:#fff}
+.sl .ttl h3{margin:0;font-size:7cqw;line-height:1.05;font-weight:900}
+.sl .ttl p{margin:2cqw 0 0;font-size:3cqw;font-weight:700;opacity:.9}
+.sl .ttl .deco{position:absolute;right:-6cqw;bottom:-10cqw;width:38cqw;height:38cqw;border-radius:50%;background:rgba(255,255,255,.14)}
+.sl .ttl .deco2{position:absolute;right:16cqw;top:-8cqw;width:16cqw;height:16cqw;border-radius:50%;background:var(--sbg);opacity:.25}
+.sl .half{position:absolute;top:0;bottom:0;width:50%;background:light-dark(#dfe5f3,#27304a) center/cover no-repeat;display:grid;place-items:center;color:#7d88a8;font-size:2.6cqw;font-weight:800;text-align:center;padding:2cqw}
+.sl .txt{position:absolute;top:0;bottom:0;width:50%;padding:5cqw 4cqw;display:flex;flex-direction:column}
+.sl .txt h3{margin:0 0 2.5cqw;font-size:4.2cqw;line-height:1.1;color:var(--sac);font-weight:900}
+.sl .txt ul{margin:0;padding-left:3.2cqw;font-size:2.7cqw;line-height:1.35;font-weight:700}
+.sl .txt li{margin-bottom:1.4cqw}.sl .txt li::marker{color:var(--sac)}
+.sl .end{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--sac);color:#fff;text-align:center}
+.sl .end h3{margin:0;font-size:8cqw;font-weight:900}.sl .end p{margin:2cqw 0 0;font-size:3.2cqw;font-weight:700;opacity:.9}
+.ph{color:var(--mute);font-style:italic}
+.fb{font-weight:800;min-height:24px}.fb.ok{color:var(--ok)}.fb.no{color:var(--bad)}
+.chk{list-style:none;padding:0;margin:8px 0}.chk li{padding:4px 0 4px 30px;position:relative}.chk li::before{content:'';position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:6px;border:2px solid var(--line)}.chk li.ok::before{background:var(--ok);border-color:var(--ok)}.chk li.ok::after{content:'';position:absolute;left:7px;top:10px;width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+.tip{background:light-dark(#fff3e6,#2c2416);border-radius:12px;padding:10px 14px;font-size:15px}
+.tip b{color:light-dark(#b3541b,#ffb47e)}
+#show{position:fixed;inset:0;background:#000;display:none;align-items:center;justify-content:center;z-index:50}
+#show.on{display:flex}
+#show .sl{width:min(100vw,177.78vh);margin:0;border-radius:0;box-shadow:none}
+#show .nav{position:fixed;bottom:12px;left:0;right:0;display:flex;justify-content:center;gap:10px;color:#fff;font-weight:800;align-items:center}
+#show .nav .btn{background:rgba(255,255,255,.18);color:#fff}
+@media(max-width:600px){.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header>
+<h1>Моє хобі — презентація</h1>
+<p>Інформатика · 5 клас · 5 слайдів: титулка, 3 слайди про хобі, «Дякую!»</p>
+<div class="bar" aria-hidden="true"><i id="pbar"></i></div>
+</header>
+<main>
+
+<section>
+<h2>1. Про тебе й хобі</h2>
+<div class="grid2">
+<div><label for="sur">Прізвище</label><input type="text" id="sur" autocomplete="family-name"></div>
+<div><label for="first">Ім'я</label><input type="text" id="first" autocomplete="given-name"></div>
+<div><label for="cls">Клас <small>(за бажанням)</small></label><input type="text" id="cls" placeholder="наприклад, 5-А"></div>
+<div><label for="hobby">Моє хобі</label><input type="text" id="hobby" placeholder="наприклад, футбол, малювання, LEGO"></div>
+</div>
+<label>Колір презентації</label>
+<div class="themes" id="themes"></div>
+</section>
+
+<section>
+<h2>2. Слайди</h2>
+<div class="tabs" id="tabs" role="tablist"></div>
+<div class="sl" id="prev"></div>
+<div id="form"></div>
+<div class="fb" id="sfb" aria-live="polite"></div>
+<div class="row"><button class="btn" id="prevBtn">‹ Попередній</button><button class="btn main" id="nextBtn">Наступний ›</button></div>
+</section>
+
+<section>
+<h2>3. Показ і здача роботи</h2>
+<ul class="chk" id="chk"></ul>
+<div class="row"><button class="btn main" id="play">▶ Показ</button><button class="btn or" id="dl">Завантажити .pptx</button></div>
+<div class="fb" id="dfb" aria-live="polite"></div>
+<div class="tip" style="margin-top:10px"><b>Як здати:</b> завантаж файл .pptx і надішли його вчителеві в класний чат або на пошту <b>vkusiak@chern12.ukr.education</b>. Не виходить завантажити — зроби знімки екрана всіх 5 слайдів у режимі показу.</div>
+<div class="tip" style="margin-top:10px"><b>Підказки:</b> картинки — власні фото або малюнки (чужі фото з інтернету без дозволу брати не можна). На слайді — 2–3 коротких факти, решту розкажи словами. Усе зберігається на цьому телефоні автоматично.</div>
+<div class="row"><button class="btn" id="reset">Почати заново</button></div>
+</section>
+</main>
+
+<div id="show" role="dialog" aria-label="Показ презентації"><div class="sl" id="shs"></div><div class="nav"><button class="btn" id="sp" aria-label="Попередній слайд">‹</button><span id="sn"></span><button class="btn" id="sx" aria-label="Наступний слайд">›</button><button class="btn" id="sc">Вийти</button></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const THEMES=[{n:'Синя',bg:'FFFFFF',ink:'18203A',ac:'2747A8'},{n:'Зелена',bg:'FFFFFF',ink:'1C2A1A',ac:'2C7A3F'},{n:'Помаранчева',bg:'FFFFFF',ink:'2A1C12',ac:'D9601A'},{n:'Фіолетова',bg:'FFFFFF',ink:'21152E',ac:'6B3FA0'},{n:'Нічна',bg:'14182B',ink:'F1F3FA',ac:'E0A100'}];
+const LS='hobi5';
+const blank=()=>({sur:'',first:'',cls:'',hobby:'',theme:0,cur:0,slides:[0,1,2].map(()=>({title:'',img:'',side:'left',facts:['','',''],notes:''}))});
+let S=blank();
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&Array.isArray(v.slides))S=Object.assign(S,v)}catch(e){}
+let saveT;const flush=()=>{clearTimeout(saveT);saveT=null;try{localStorage.setItem(LS,JSON.stringify(S));}catch(e){$('sfb').className='fb no';$('sfb').textContent='Не вдалося зберегти на телефоні — забагато великих картинок. Заміни одну з них.'}};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(flush,300)};
+addEventListener('pagehide',()=>{if(saveT)flush()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveT)flush()});
+const who=()=>[S.sur,S.first].filter(Boolean).join(' ')+(S.cls?', '+S.cls:'');
+const T=()=>THEMES[S.theme]||THEMES[0];
+const facts=s=>s.facts.map(f=>f.trim()).filter(Boolean);
+
+/* ---------- слайд як HTML ---------- */
+function slideHTML(i){
+  const t=T(),vars=`--sbg:#${t.bg};--sink:#${t.ink};--sac:#${t.ac}`;
+  let h='';
+  if(i===0)h=`<div class="ttl"><span class="deco"></span><span class="deco2"></span><h3>${S.hobby?'Моє хобі: '+esc(S.hobby):'<span style="opacity:.6">Моє хобі: …</span>'}</h3><p>${esc(who())||'Прізвище та ім’я'}</p></div>`;
+  else if(i===4)h=`<div class="end"><h3>Дякую за увагу!</h3><p>Запитання?</p><p>${esc(who())}</p></div>`;
+  else{const s=S.slides[i-1],L=s.side==='left',f=facts(s);
+    h=`<div class="half" style="${L?'left:0':'right:0'};${s.img?`background-image:url(${s.img})`:''}">${s.img?'':'Тут буде картинка'}</div>
+    <div class="txt" style="${L?'right:0':'left:0'}"><h3>${s.title?esc(s.title):'<span class="ph">Заголовок слайда</span>'}</h3><ul>${f.length?f.map(x=>`<li>${esc(x)}</li>`).join(''):'<li class="ph">Факт 1</li><li class="ph">Факт 2</li>'}</ul></div>`;}
+  return {h,vars};
+}
+function paint(el,i){const {h,vars}=slideHTML(i);el.style.cssText=vars;el.innerHTML=h;}
+
+/* ---------- перевірка ---------- */
+const okSlide=i=>i===0?!!(S.hobby.trim()&&S.sur.trim()&&S.first.trim()):i===4?true:(()=>{const s=S.slides[i-1];return !!(s.title.trim()&&s.img&&facts(s).length>=2)})();
+function checks(){
+  const L=[['Вказано прізвище, ім’я та хобі (титульний слайд)',okSlide(0)]];
+  [1,2,3].forEach(i=>{const s=S.slides[i-1];L.push([`Слайд ${i+1}: заголовок, картинка і щонайменше 2 факти`,okSlide(i)])});
+  L.push(['Останній слайд «Дякую за увагу!»',true]);
+  $('chk').innerHTML=L.map(([t,o])=>`<li class="${o?'ok':''}">${t}</li>`).join('');
+  const n=L.filter(x=>x[1]).length;$('pbar').style.width=(n/5*100)+'%';
+  return n===5;
+}
+
+/* ---------- вкладки й форма ---------- */
+const names=['Титулка','Слайд 2','Слайд 3','Слайд 4','Дякую'];
+function tabs(){ $('tabs').innerHTML=names.map((n,i)=>`<button class="tab" role="tab" data-i="${i}" aria-selected="${S.cur===i}"><b class="${okSlide(i)?'ok':''}"></b>${n}</button>`).join('');}
+function form(){
+  const i=S.cur;let h='';
+  if(i===0)h=`<p style="margin:0">Титульний слайд складається сам з того, що ти вписав у кроці 1: назва хобі, твоє прізвище та ім’я. Перевір, чи все правильно.</p>`;
+  else if(i===4)h=`<p style="margin:0">Останній слайд готовий. Під час виступу подякуй слухачам і запитай, чи є в них запитання.</p>`;
+  else{const s=S.slides[i-1];
+    h=`<label for="st">Заголовок слайда</label><input type="text" id="st" maxlength="40" value="${esc(s.title)}" placeholder="${['Як я почав','Що для цього потрібно','Мої досягнення'][i-1]}">
+    <label for="si">Картинка <small>(займе половину слайда)</small></label>
+    <div class="row" style="margin-top:0"><label class="btn main" for="si" style="margin:0;display:inline-grid;place-items:center">${s.img?'Замінити картинку':'Вибрати картинку'}</label><input type="file" id="si" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px">
+    <button class="btn" id="side">Картинка ${s.side==='left'?'зліва → справа':'справа → зліва'}</button>${s.img?'<button class="btn" id="delimg">Прибрати</button>':''}</div>
+    ${[0,1,2].map(k=>`<label for="f${k}">Факт ${k+1} ${k===2?'<small>(за бажанням)</small>':''}</label><input type="text" id="f${k}" maxlength="70" value="${esc(s.facts[k])}" placeholder="${['Займаюся цим уже 2 роки','Найбільше люблю…','Мрію навчитися…'][k]}">`).join('')}
+    <label for="sn2">Що я скажу <small>(нотатки, на слайді не видно)</small></label><textarea id="sn2" maxlength="300">${esc(s.notes)}</textarea>`;}
+  $('form').innerHTML=h;
+  $('prevBtn').disabled=i===0;$('nextBtn').textContent=i===4?'До показу ›':'Наступний ›';
+}
+function render(){tabs();paint($('prev'),S.cur);checks();}
+function full(){form();render();}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b)return;S.cur=+b.dataset.i;save();full();});
+$('prevBtn').addEventListener('click',()=>{if(S.cur>0){S.cur--;save();full();}});
+$('nextBtn').addEventListener('click',()=>{if(S.cur<4){S.cur++;save();full();$('prev').scrollIntoView({behavior:'smooth',block:'center'})}else $('play').scrollIntoView({behavior:'smooth'});});
+$('form').addEventListener('input',e=>{const s=S.slides[S.cur-1];if(!s)return;const id=e.target.id;
+  if(id==='st')s.title=e.target.value;else if(/^f\d$/.test(id))s.facts[+id[1]]=e.target.value;else if(id==='sn2')s.notes=e.target.value;save();render();});
+$('form').addEventListener('click',e=>{const s=S.slides[S.cur-1];if(!s)return;
+  if(e.target.id==='side'){s.side=s.side==='left'?'right':'left';save();full();}
+  if(e.target.id==='delimg'){s.img='';save();full();}});
+$('form').addEventListener('change',async e=>{if(e.target.id!=='si'||!e.target.files[0])return;const s=S.slides[S.cur-1];
+  $('sfb').className='fb';$('sfb').textContent='Обробляю картинку…';
+  try{s.img=await crop(e.target.files[0]);save();full();$('sfb').className='fb ok';$('sfb').textContent='Картинку додано.';}
+  catch(err){$('sfb').className='fb no';$('sfb').textContent='Не вдалося відкрити цю картинку. Спробуй іншу.';}});
+/* обрізає картинку під половину слайда (8:9) і зменшує */
+function crop(file){return new Promise((res,rej)=>{const im=new Image();const u=URL.createObjectURL(file);
+  im.onload=()=>{const R=8/9;let w=im.naturalWidth,h=im.naturalHeight,sx=0,sy=0;if(w/h>R){const nw=h*R;sx=(w-nw)/2;w=nw}else{const nh=w/R;sy=(h-nh)/2;h=nh}
+    const W=Math.min(800,Math.round(w)),H=Math.round(W/R),c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,sx,sy,w,h,0,0,W,H);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.8));};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u;});}
+
+/* ---------- крок 1 ---------- */
+['sur','first','cls','hobby'].forEach(k=>{$(k).value=S[k];$(k).addEventListener('input',e=>{S[k]=e.target.value.slice(0,40);save();render();});});
+function themes(){$('themes').innerHTML=THEMES.map((t,i)=>`<button class="th" data-i="${i}" aria-pressed="${S.theme===i}" aria-label="${t.n} тема" style="background:#${t.ac};${t.bg!=='FFFFFF'?'box-shadow:inset 0 -14px 0 #'+t.bg:''}">Аа</button>`).join('');}
+$('themes').addEventListener('click',e=>{const b=e.target.closest('.th');if(!b)return;S.theme=+b.dataset.i;save();themes();render();});
+
+/* ---------- показ ---------- */
+let si=0;
+const sShow=()=>{paint($('shs'),si);$('sn').textContent=`${si+1} / 5`;};
+$('play').addEventListener('click',()=>{si=0;sShow();$('show').classList.add('on');try{$('show').requestFullscreen?.()}catch(e){}$('sx').focus();});
+const next=()=>{if(si<4){si++;sShow()}else close();},prev=()=>{if(si>0){si--;sShow()}};
+const close=()=>{$('show').classList.remove('on');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}};
+$('sx').addEventListener('click',next);$('sp').addEventListener('click',prev);$('sc').addEventListener('click',close);
+$('shs').addEventListener('click',e=>{const r=$('shs').getBoundingClientRect();(e.clientX-r.left<r.width/3)?prev():next();});
+let tx=null;$('show').addEventListener('touchstart',e=>{tx=e.touches[0].clientX},{passive:true});
+$('show').addEventListener('touchend',e=>{if(tx===null)return;const d=e.changedTouches[0].clientX-tx;if(Math.abs(d)>50)(d<0?next():prev());tx=null;});
+addEventListener('keydown',e=>{if(!$('show').classList.contains('on'))return;if(e.key==='Escape')close();if(e.key==='ArrowRight'||e.key===' ')next();if(e.key==='ArrowLeft')prev();});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&$('show').classList.contains('on'))$('show').classList.remove('on')});
+
+/* ---------- експорт .pptx ---------- */
+function loadLib(){return window.PptxGenJS?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});}
+$('dl').addEventListener('click',async()=>{
+  const f=$('dfb');
+  if(!checks()){f.className='fb no';f.textContent='Ще не все готово — подивись, які пункти списку без галочки.';return;}
+  f.className='fb';f.textContent='Готую файл…';
+  try{await loadLib();}catch(e){f.className='fb no';f.textContent='Немає інтернету, щоб зібрати файл. Спробуй пізніше або зроби знімки екрана в режимі показу.';return;}
+  try{
+    const t=T(),p=new PptxGenJS();p.layout='LAYOUT_16x9';p.title='Моє хобі: '+S.hobby;p.author=who();
+    const F='Calibri';
+    let s=p.addSlide();s.background={color:t.ac};
+    s.addShape(p.ShapeType.ellipse,{x:6.9,y:2.6,w:3.8,h:3.8,fill:{color:'FFFFFF',transparency:86},line:{color:'FFFFFF',transparency:100}});
+    s.addText('Моє хобі: '+S.hobby,{x:0.6,y:1.4,w:8.4,h:1.6,fontFace:F,fontSize:40,bold:true,color:'FFFFFF',valign:'bottom'});
+    s.addText(who(),{x:0.6,y:3.1,w:8,h:0.6,fontFace:F,fontSize:20,color:'FFFFFF'});
+    S.slides.forEach(sd=>{const L=sd.side==='left',sl=p.addSlide();sl.background={color:t.bg};
+      sl.addImage({data:sd.img,x:L?0:5,y:0,w:5,h:5.625});
+      sl.addText(sd.title,{x:L?5.35:0.4,y:0.45,w:4.3,h:1,fontFace:F,fontSize:28,bold:true,color:t.ac,valign:'top'});
+      sl.addText(facts(sd).map((x,k,a)=>({text:x,options:{bullet:true,breakLine:k<a.length-1}})),{x:L?5.35:0.4,y:1.55,w:4.3,h:3.6,fontFace:F,fontSize:20,color:t.ink,valign:'top',paraSpaceAfter:10});
+      if(sd.notes.trim())sl.addNotes(sd.notes.trim());});
+    s=p.addSlide();s.background={color:t.ac};
+    s.addText('Дякую за увагу!',{x:0.5,y:1.6,w:9,h:1.3,fontFace:F,fontSize:44,bold:true,color:'FFFFFF',align:'center'});
+    s.addText('Запитання?',{x:0.5,y:2.9,w:9,h:0.6,fontFace:F,fontSize:22,color:'FFFFFF',align:'center'});
+    s.addText(who(),{x:0.5,y:3.6,w:9,h:0.5,fontFace:F,fontSize:16,color:'FFFFFF',align:'center'});
+    const name=('Хобі_'+(S.sur||'учень')).replace(/[\\/:*?"<>|]/g,'');
+    await p.writeFile({fileName:name+'.pptx'});
+    f.className='fb ok';f.textContent=`Файл «${name}.pptx» завантажено. Надішли його вчителеві.`;
+  }catch(e){f.className='fb no';f.textContent='Не вдалося зберегти файл. Зроби знімки екрана в режимі показу.';}
+});
+
+$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Точно? Усі слайди зітруться. Натисни ще раз';return;}
+  S=blank();try{localStorage.removeItem(LS)}catch(err){}location.reload();});
+
+themes();full();
+}
+</script>
+</body>
+</html>

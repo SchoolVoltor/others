@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Практична № 5. Розгалуження. 8 клас</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;800&family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* IDEA: уся робота — блок-схема з розгалуженням, як у зошиті в клітинку.
+   Термінатори — овали, завдання — прямокутники-процеси, умова — жовтий ромб, «так» зелене, «ні» червоне.
+   COLOUR: папір #f7f9fc, клітинка #dde5f1, чорнило #1d2a5b, так #1f8a5b, ні #c8402f, умова #ffd84d
+   TYPE: Unbounded — заголовки; IBM Plex Sans — текст; IBM Plex Mono — код */
+:root{color-scheme:light;--paper:#f7f9fc;--grid:#dde5f1;--ink:#1d2a5b;--mute:#56608a;--yes:#1f8a5b;--no:#c8402f;--cond:#ffd84d;--term:#e6ecfa;--con:#14213d;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+  background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-color:var(--paper)}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px max(4vw,12px);background:rgba(247,249,252,.94);border-bottom:2px solid var(--ink);backdrop-filter:blur(4px)}
+.brand{display:flex;align-items:center;gap:10px;font:700 15px Unbounded,sans-serif;white-space:nowrap}
+.brand svg{width:26px;height:26px;flex:none}
+.pts{font:700 15px Unbounded,sans-serif;white-space:nowrap;padding:4px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--white)}
+.sync{font-size:14px;font-weight:700;padding:4px 10px;border-radius:999px;border:2px solid;white-space:nowrap}
+.sync.ok{color:var(--yes);border-color:var(--yes)}
+.sync.wait{color:var(--mute);border-color:var(--grid)}
+.sync.off{color:#7a5a00;border-color:var(--cond);background:#fff7d1}
+.who{flex:1;font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage{max-width:820px;margin:0 auto;padding:clamp(18px,4vw,40px) max(4vw,12px) 60px}
+h1{font:800 clamp(38px,9vw,76px)/1 Unbounded,sans-serif;margin:0 0 10px;letter-spacing:-.02em}
+h2{font:700 clamp(22px,4.6vw,32px)/1.15 Unbounded,sans-serif;margin:0 0 12px;text-wrap:balance}
+h3{font:700 17px Unbounded,sans-serif;margin:22px 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+.lead{color:var(--mute)}
+.btn{font:600 16px "IBM Plex Sans",sans-serif;min-height:46px;padding:0 18px;border:2px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}
+.btn.main{background:var(--cond)}
+.btn.go{background:var(--ink);color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.top .btn{min-height:38px;padding:0 12px;font-size:15px}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--cond);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+
+/* ---- карта як блок-схема ---- */
+.flow{display:flex;flex-direction:column;align-items:center;margin:26px 0 8px}
+.term{font:700 16px Unbounded,sans-serif;padding:12px 30px;border:2px solid var(--ink);border-radius:999px;background:var(--term)}
+.arr{width:2px;height:30px;background:var(--ink);position:relative;flex:none}
+.arr::after{content:"";position:absolute;left:-6px;bottom:-1px;border:7px solid transparent;border-top:9px solid var(--ink);border-bottom:0}
+.blk{width:min(100%,520px);text-align:left;font:inherit;color:inherit;background:var(--white);border:2px solid var(--ink);padding:14px 16px;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:start}
+.blk:hover{background:#fbfcff;box-shadow:4px 4px 0 var(--grid)}
+.blk b{font:700 18px Unbounded,sans-serif}
+.blk small{grid-column:1;color:var(--mute);font-size:15px}
+.blk .sc{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;font-size:15px;padding:4px 10px;border-radius:999px;border:2px solid var(--grid);white-space:nowrap}
+.blk .sc.full{border-color:var(--yes);color:var(--yes)}
+.blk .sc.part{border-color:var(--no);color:var(--no)}
+.dec{position:relative;width:250px;height:130px;display:grid;place-items:center;text-align:center;font:700 14px/1.25 Unbounded,sans-serif;padding:0 44px}
+.dec svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.fork{display:grid;grid-template-columns:1fr 1fr;width:min(100%,520px);gap:0}
+.fork>div{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px}
+.lbl{font:700 14px Unbounded,sans-serif;margin:4px 0}
+.lbl.y{color:var(--yes)}.lbl.n{color:var(--no)}
+.fork .arr.y{background:var(--yes)}.fork .arr.y::after{border-top-color:var(--yes)}
+.fork .arr.n{background:var(--no)}.fork .arr.n::after{border-top-color:var(--no)}
+.note{font-size:15px;color:var(--no);border:2px dashed var(--no);padding:8px 12px;border-radius:8px;background:var(--white)}
+.term.end{cursor:pointer;background:var(--yes);color:#fff;border-color:var(--yes)}
+.term.end.off{background:var(--white);color:var(--ink);border-color:var(--ink)}
+
+/* ---- завдання ---- */
+.step{display:inline-block;font:600 14px Unbounded,sans-serif;color:var(--mute);margin-bottom:6px}
+.task{font-size:18px}
+.rem{display:flex;align-items:center;gap:8px;font:700 16px Unbounded,sans-serif;margin:0 0 8px}
+.rem::before{content:"";width:12px;height:12px;background:var(--cond);border:2px solid var(--ink);transform:rotate(45deg);flex:none}
+pre.ex{font-size:15px;line-height:1.6;background:#eef2fa;border-radius:6px;padding:10px 12px;margin:4px 0 8px;overflow-x:auto;white-space:pre}
+.lnk{font:700 15px "IBM Plex Sans",sans-serif;background:none;border:0;padding:6px 0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:40px}
+.cs h3{margin:18px 0 6px}.cs h3:first-child{margin-top:0}
+.cs pre{font-size:15px;line-height:1.6;background:var(--white);border:2px solid var(--grid);border-radius:6px;padding:10px 12px;margin:4px 0;overflow-x:auto;white-space:pre}
+.cs table{border-collapse:collapse;width:100%;font-size:15px}
+.cs td{padding:6px 8px;border-top:2px solid var(--grid)}
+.cs td:first-child{font-family:"IBM Plex Mono",monospace;font-weight:600;white-space:nowrap;width:1%}
+.cs ul{margin:4px 0;padding-left:20px}
+.sec{font:700 14px Unbounded,sans-serif;padding:6px 14px;background:var(--ink);color:#fff;border-radius:6px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:10px}
+.opt{font:600 17px "IBM Plex Sans",sans-serif;min-height:54px;border:2px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer;padding:8px 12px}
+.opt.good{background:var(--yes);border-color:var(--yes);color:#fff}
+.opt.wrong{background:var(--no);border-color:var(--no);color:#fff;opacity:.8}
+.fillc{line-height:2.3}
+.slot{font:600 16px "IBM Plex Mono",monospace;min-height:38px;padding:2px 6px;border:2px solid var(--ink);border-radius:6px;background:var(--cond);color:var(--ink)}
+.slot.yes{background:var(--yes);border-color:var(--yes);color:#fff}
+.slot.no{background:#ffd9d4;border-color:var(--no)}
+.zone{display:flex;flex-direction:column;gap:6px;min-height:120px;border:2px dashed var(--ink);border-radius:8px;padding:8px;background:var(--white);margin-top:8px}
+.zone:empty::before{content:"Тут зʼявиться твоя програма";color:var(--mute);font-size:15px;padding:6px}
+.pool{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.ln{font:15px/1.5 "IBM Plex Mono",monospace;text-align:left;white-space:pre;overflow-x:auto;padding:8px 12px;min-height:44px;border:2px solid var(--grid);border-radius:6px;background:#eef2fa;color:var(--ink);cursor:pointer}
+.zone .ln{background:var(--white);border-color:var(--ink)}
+.ln .lnno{color:var(--mute);margin-right:10px;user-select:none}
+.ln.hit{border-color:var(--yes);background:#e3f4ec}
+.ln.miss{border-color:var(--no);background:#ffe6e2}
+.model{border:2px solid var(--ink);border-left-width:8px;background:var(--white);padding:12px 16px;margin:12px 0 14px;max-width:66ch}
+.model p{margin:0 0 6px}.model p:last-child{margin:0}
+code,pre{font-family:"IBM Plex Mono",monospace;font-size:.92em}
+pre.hint{font-size:15px;line-height:1.6;background:var(--white);border:2px dashed var(--mute);padding:12px 14px;margin:8px 0 0;overflow-x:auto;white-space:pre}
+details{margin:6px 0 14px}
+summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center;gap:8px}
+summary::marker{content:""}
+summary::before{content:"";width:14px;height:14px;background:var(--cond);border:2px solid var(--ink);transform:rotate(45deg);flex:none}
+.ed{display:flex;border:2px solid var(--ink);border-radius:8px 8px 0 0;background:var(--white);height:clamp(230px,42vh,440px);overflow:hidden}
+.gut{margin:0;padding:10px 8px 10px 10px;font:16px/1.6 "IBM Plex Mono",monospace;color:#9aa3c4;text-align:right;user-select:none;overflow:hidden;background:#eef2fa;border-right:2px solid var(--grid);white-space:pre;flex:none}
+textarea{flex:1;margin:0;border:0;resize:none;padding:10px;font:16px/1.6 "IBM Plex Mono",monospace;background:transparent;color:var(--ink);white-space:pre;overflow:auto;tab-size:4}
+textarea:focus{outline:none}
+.ed:focus-within{box-shadow:0 0 0 3px var(--cond)}
+.keys{display:flex;gap:6px;overflow-x:auto;padding:8px;background:var(--ink);border-radius:0 0 8px 8px;scrollbar-width:thin}
+.k{flex:none;font:600 17px "IBM Plex Mono",monospace;min-width:44px;min-height:42px;padding:0 10px;border:0;border-radius:6px;background:#2c3b78;color:#fff;cursor:pointer}
+.k.w{background:var(--cond);color:var(--ink);font-family:"IBM Plex Sans",sans-serif;font-size:15px;font-weight:700}
+.con{margin-top:12px;background:var(--con);color:#e7ecf8;border-radius:8px;font:15px/1.55 "IBM Plex Mono",monospace;padding:12px 14px;min-height:90px;max-height:320px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.con .sys{color:#8f9bc0}
+.con .er{color:#ff9b8f}
+.con .inp{color:var(--cond)}
+.con .cin{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.con input{font:16px "IBM Plex Mono",monospace;background:#22305a;color:#fff;border:2px solid var(--cond);border-radius:6px;padding:4px 8px;min-height:40px;width:min(100%,190px)}
+.con button{font:700 15px "IBM Plex Sans",sans-serif;min-height:40px;padding:0 12px;border:0;border-radius:6px;background:var(--cond);color:var(--ink)}
+.tests{width:100%;border-collapse:separate;border-spacing:0 8px;margin-top:4px;font-size:16px}
+.tests td{padding:10px 10px;background:var(--white);border-top:2px solid var(--grid);border-bottom:2px solid var(--grid);vertical-align:top}
+.tests td:first-child{width:52px;border-left:2px solid var(--grid);border-radius:8px 0 0 8px;text-align:center}
+.tests td:last-child{border-right:2px solid var(--grid);border-radius:0 8px 8px 0}
+.tests td:first-child span{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid var(--grid);font-weight:700;color:var(--mute)}
+.tests td.y span{background:var(--yes);border-color:var(--yes);color:#fff}
+.tests td.n span{background:var(--no);border-color:var(--no);color:#fff}
+.inq{display:inline-block;transform:skewX(-14deg);border:2px solid var(--ink);padding:0 10px;margin-right:6px;background:var(--term)}
+.inq>b{display:inline-block;transform:skewX(14deg);font-family:"IBM Plex Mono",monospace}
+.tests small{display:block;color:var(--mute);font-family:"IBM Plex Mono",monospace;overflow-wrap:anywhere;margin-top:4px}
+.tests small.bad{color:var(--no);font-family:"IBM Plex Sans",sans-serif}
+.fb{min-height:24px;margin-top:12px;font-weight:700}
+.fb.ok{color:var(--yes)}.fb.bad{color:var(--no)}
+.fb small{display:block;font-weight:400;color:var(--ink)}
+
+/* ---- результат, вхід, прогрес ---- */
+.card{border:2px solid var(--ink);background:var(--white);padding:22px;max-width:540px;box-shadow:8px 8px 0 var(--grid)}
+.card .x{font:800 clamp(44px,10vw,64px)/1 Unbounded,sans-serif}
+.card table{border-collapse:collapse;width:100%;margin-top:14px;font-size:16px}
+.card td{padding:7px 0;border-top:2px solid var(--grid)}.card td:last-child{text-align:right;white-space:nowrap;font-weight:700}
+input[type=text]{font:17px "IBM Plex Sans",sans-serif;min-height:48px;padding:0 12px;border:2px solid var(--ink);border-radius:8px;background:var(--white);color:var(--ink);width:min(100%,340px)}
+.form{display:flex;flex-direction:column;gap:14px;max-width:420px;margin-top:18px}
+.form label{display:flex;flex-direction:column;gap:4px;font-weight:700}
+.ov{position:fixed;inset:0;background:rgba(20,33,61,.55);display:grid;place-items:center;padding:12px;z-index:8}
+.ov[hidden]{display:none}
+.panel{background:var(--paper);border:2px solid var(--ink);border-radius:10px;width:min(100%,640px);max-height:92vh;overflow:auto}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:2px solid var(--ink);font:700 16px Unbounded,sans-serif}
+.ph span{flex:1}
+.panel .in{padding:16px 18px}
+.ptab{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.ptab th,.ptab td{text-align:left;padding:8px 6px;border-top:2px solid var(--grid);vertical-align:top}
+.live{background:var(--cond);padding:10px 12px;font-weight:700;margin-top:10px;border:2px solid var(--ink);border-radius:8px}
+.warn{border:2px solid var(--no);border-radius:8px;padding:10px 12px;margin:12px 0;color:var(--no);font-weight:700;background:var(--white)}
+.pop{position:fixed;left:50%;top:40%;transform:translateX(-50%);font:800 30px Unbounded,sans-serif;color:#fff;background:var(--yes);border-radius:999px;padding:8px 22px;pointer-events:none;animation:pop 1.1s forwards;z-index:9}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,10px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-60px)}}
+@media(max-width:600px){.top{gap:6px 8px;padding:8px 10px}.top .btn{min-height:34px;padding:0 9px;font-size:14px}.sync{font-size:13px;padding:2px 8px}.brand span,.who{display:none}.sync{order:9;width:100%;text-align:center}.dec{width:220px;height:116px;font-size:13px}.blk b{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none;opacity:0}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 2 24 13 13 24 2 13Z" fill="#ffd84d" stroke="#1d2a5b" stroke-width="2"/></svg><span>Практична № 5</span></div>
+  <div class="pts"><span id="pts">0</span> / 12</div>
+  <div class="sync" id="sync" role="status" hidden></div>
+  <div class="who" id="who"></div>
+  <button class="btn" id="cheatBtn">Шпаргалка</button>
+  <button class="btn" id="progBtn">Прогрес</button>
+  <button class="btn" id="homeBtn">Схема</button>
+</header>
+<main id="stage"></main>
+<div class="ov" id="ov" hidden><div class="panel" role="dialog" aria-modal="true" aria-labelledby="pt"><div class="ph"><span id="pt">Прогрес учня</span><button class="btn" id="pc" style="min-height:36px;padding:0 12px">Закрити</button></div><div class="in" id="pin"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/skulpt@1.2.0/dist/skulpt-stdlib.js"></script>
+<script>
+{
+const stage=document.getElementById('stage');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+
+/* ---------- Завдання (за підручником Й. Ривкінда, 8 клас НУШ, 2025) ---------- */
+const T=[
+ {type:'predict',n:'Що виведе програма?',d:'Читаємо розгалуження if / else',max:1,
+  learn:'<p>Програма виконується <b>згори вниз</b>. Команда <code>if</code> перевіряє <b>умову</b>:</p><p>якщо умова <b>істинна</b> — виконуються рядки з відступом під <code>if</code>; якщо <b>хибна</b> — рядки під <code>else</code>. Виконується лише <b>одна</b> з двох гілок.</p><p>Після умови й після <code>else</code> ставимо двокрапку <code>:</code>, а рядки всередині пишемо з відступом 4 пробіли.</p>',
+  code:"t = float(input('Температура: '))\nif t < 10:\n    print('Візьми куртку')\nelse:\n    print('Можна без куртки')",
+  opts:['Візьми куртку','Можна без куртки','Обидва рядки'],
+  rounds:[{in:'5',a:0,why:'5 < 10 — правда, тому працює гілка if.'},{in:'20',a:1,why:'20 < 10 — неправда, тому працює гілка else.'},{in:'10',a:1,why:'10 < 10 — неправда: 10 не менше за 10. Тому else.'},{in:'-3',a:0,why:'−3 < 10 — правда, гілка if. Обидва рядки не виводяться ніколи.'}]},
+ {type:'fill',n:'Встав пропуски',d:'Програма «парне чи непарне»',max:2,
+  learn:'<p>Число <b>парне</b>, якщо остача від ділення на 2 дорівнює 0. Остачу дає знак <code>%</code>: <code>8 % 2</code> → 0, <code>7 % 2</code> → 1.</p><p><code>int(input())</code> — ввести ціле число. <code>==</code> — порівняння «дорівнює», а один знак <code>=</code> записує значення в змінну.</p>',
+  tpl:"n = {0}(input('Число: '))\nif n {1} 2 {2} 0{3}\n    print('парне')\n{4}\n    print('непарне')",
+  slots:[{o:['int','print','str'],a:'int',why:'Ціле число вводимо через int().'},{o:['%','/','*'],a:'%',why:'Остачу дає %.'},{o:['==','=','!='],a:'==',why:'Порівнюємо двома знаками ==.'},{o:[':',';','.'],a:':',why:'Після умови if — двокрапка.'},{o:['else:','elif:','if:'],a:'else:',why:'«Інакше» — це else: (без умови).'}],
+  tests:[{i:['4'],has:/парн/,no:/непарн/,s:'парне'},{i:['7'],has:/непарн/,s:'непарне'}]},
+ {type:'order',n:'Збери програму',d:'Пропуск на гірку: дві умови з and',max:2,
+  learn:'<p>На гірку пускають, якщо <b>зріст не менше 120 см і вік не менше 7 років</b>.</p><p><code>and</code> («і») — потрібні <b>обидві</b> умови. <code>or</code> («або») — досить <b>однієї</b>. «Не менше» — це <code>&gt;=</code>.</p>',
+  lines:["h = int(input('Зріст: '))","age = int(input('Вік: '))","if h >= 120 and age >= 7:","    print('Можна кататися')","else:","    print('Не можна')"],
+  trap:"if h >= 120 or age >= 7:",trapWhy:'З or дитину зростом 130 см і віком 5 років пустили б — досить однієї умови. Тут потрібні обидві, тож and.',
+  tests:[{i:['130','8'],has:/можна/,no:/не\s*можна/,s:'Можна кататися'},{i:['125','6'],has:/не\s*можна/,s:'Не можна'}]},
+ {type:'code',n:'Брати куртку?',d:'Пишемо самі: if / else',max:3,
+  text:'Програма питає <b>температуру</b> за вікном. Якщо нижче 10 градусів — пише <b>«Візьми куртку»</b>, інакше — <b>«Можна без куртки»</b>.',
+  remind:'<p>Ти вже читав таку програму в завданні 1. Температура може бути дробовою, тому вводимо її через <code>float()</code>.</p><p>«Нижче 10» — це <code>t &lt; 10</code>.</p>',
+  ex:"t = float(input('Температура води: '))\nif t >= 22:\n    print('Можна купатися')\nelse:\n    print('Вода холодна')",
+  hint:"t = float(input('Температура: '))\nif t ___ 10:\n    print('Візьми куртку')\nelse:\n    print('___')",
+  tests:[{i:['5'],has:/візьм/,no:/без/,s:'Візьми куртку'},{i:['15'],has:/без/,s:'Можна без куртки'},{i:['10'],has:/без/,s:'Можна без куртки'},{i:['-3'],has:/візьм/,no:/без/,s:'Візьми куртку'},{i:['9.5'],has:/візьм/,no:/без/,s:'Візьми куртку'}]},
+ {type:'code',n:'Оцінка за тест',d:'Пишемо самі: if / elif / else',max:4,
+  text:'Програма вводить кількість <b>балів від 0 до 100</b> і пише рівень: 90 і більше — <b>«відмінно»</b>, від 70 — <b>«добре»</b>, від 50 — <b>«задовільно»</b>, менше 50 — <b>«спробуй ще»</b>.',
+  remind:'<p>Коли варіантів більше двох, між <code>if</code> і <code>else</code> додаємо <code>elif</code> («інакше, якщо»). Умови перевіряються <b>по черзі згори вниз</b>, спрацьовує перша істинна.</p><p>Тому починай з найбільшої межі: спершу <code>&gt;= 90</code>, потім <code>&gt;= 70</code>…</p>',
+  ex:"h = int(input('Година: '))\nif h < 12:\n    print('Доброго ранку')\nelif h < 18:\n    print('Добрий день')\nelse:\n    print('Добрий вечір')",
+  hint:"b = int(input('Бали: '))\nif b >= 90:\n    print('відмінно')\nelif b >= ___:\n    print('добре')\nelif ___:\n    print('задовільно')\nelse:\n    print('___')",
+  tests:[{i:['95'],has:/відмінн/,no:/добре|задовільн|спробуй/,s:'відмінно'},{i:['90'],has:/відмінн/,no:/добре|задовільн|спробуй/,s:'відмінно'},{i:['75'],has:/добре/,no:/відмінн|задовільн|спробуй/,s:'добре'},{i:['70'],has:/добре/,no:/відмінн|задовільн|спробуй/,s:'добре'},{i:['55'],has:/задовільн/,no:/відмінн|добре|спробуй/,s:'задовільно'},{i:['30'],has:/спробуй/,no:/відмінн|добре|задовільн/,s:'спробуй ще'}]}
+];
+const MAX=T.reduce((a,t)=>a+t.max,0);
+
+/* ---------- Стан учня ---------- */
+const LS='pr5-8kl-v3';
+const N=T.length;
+let S={sur:'',first:'',cls:'',id:'',t0:0,best:Array(N).fill(0),last:Array(N).fill(null),code:Array(N).fill(''),log:Array.from({length:N},()=>({})),done:0};
+try{const v=JSON.parse(localStorage.getItem(LS));if(v&&Array.isArray(v.best))S=Object.assign(S,v)}catch(e){}
+if(!Array.isArray(S.best)||S.best.length!==N){S.best=Array(N).fill(0);S.last=Array(N).fill(null);S.code=Array(N).fill('')}
+if(!Array.isArray(S.log)||S.log.length!==N)S.log=Array.from({length:N},()=>({}));
+if(!S.id)S.id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const save=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+const total=()=>S.best.reduce((a,b)=>a+b,0);
+const fullName=()=>S.sur+' '+S.first+(S.cls?', '+S.cls:'');
+let live=null;
+
+/* ---------- Google Таблиця: вставте сюди адресу вебзастосунку Apps Script ---------- */
+const SHEET_URL='https://script.google.com/macros/s/AKfycbxTzsve4DEUAg_8iy8EUodB_Xq-ZRQ1tQPgog2l8rAAkfsHtkiq-cQqeXVM_hz3Hg/exec';
+const SHEET_KEY='pr5-8kl';
+let Q=[];try{Q=JSON.parse(localStorage.getItem(LS+'q'))||[]}catch(e){}
+const saveQ=()=>{try{localStorage.setItem(LS+'q',JSON.stringify(Q.slice(-400)))}catch(e){}};
+const post=b=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+  return fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:b,signal:c.signal}).finally(()=>clearTimeout(t))};
+/* подія спершу записується в чергу на телефоні, і лише потім надсилається */
+function send(ev,o={}){
+  if(!SHEET_URL)return;
+  Q.push(JSON.stringify({key:SHEET_KEY,id:S.id,sur:S.sur,first:S.first,cls:S.cls,event:ev,scores:S.best,total:total(),at:new Date().toISOString(),...o}));
+  saveQ();syncUI();flush();
+}
+let busy=false;
+async function flush(){
+  if(busy||!Q.length||!SHEET_URL)return;
+  if(navigator.onLine===false){syncUI();return}
+  busy=true;syncUI();
+  while(Q.length){try{await post(Q[0]);Q.shift();saveQ()}catch(e){break}}
+  busy=false;syncUI();
+}
+function syncUI(){
+  const el=$('sync');if(!el)return;
+  if(!SHEET_URL){el.hidden=true;return}
+  el.hidden=false;
+  const off=navigator.onLine===false;
+  el.className='sync '+(Q.length?(off?'off':'wait'):'ok');
+  el.textContent=Q.length?(off?`Офлайн, збережено на телефоні (${Q.length})`:busy?'Надсилаю вчителеві…':`Чекає надсилання (${Q.length})`):'Надіслано вчителеві';
+}
+addEventListener('online',flush);
+addEventListener('offline',syncUI);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)flush()});
+setInterval(flush,30000);
+/* офлайн-робота: сторінку, Python і шрифти зберігає service worker */
+if('serviceWorker' in navigator&&window.isSecureContext&&/^https?:$/.test(location.protocol)){try{navigator.serviceWorker.register('sw-pr5.js').catch(()=>{})}catch(e){}}
+
+const upd=()=>{$('pts').textContent=total();$('who').textContent=S.sur?fullName():''};
+const pop=t=>{const p=document.createElement('div');p.className='pop';p.textContent=t;document.body.appendChild(p);setTimeout(()=>p.remove(),1200)};
+
+/* ---------- Python (Skulpt) ---------- */
+const PYOK=()=>typeof Sk!=='undefined'&&Sk.misceval;
+function readLib(x){if(Sk.builtinFiles===undefined||Sk.builtinFiles.files[x]===undefined)throw "File not found: '"+x+"'";return Sk.builtinFiles.files[x]}
+let stopReq=false;
+class NeedInput extends Error{}
+class Stopped extends Error{}
+function runPy(code,{out,input}){
+  stopReq=false;
+  Sk.configure({output:out,read:readLib,inputfun:p=>input(p),inputfunTakesPrompt:true,__future__:Sk.python3,execLimit:6000,yieldLimit:100,killableWhile:true,killableFor:true});
+  return Sk.misceval.asyncToPromise(()=>Sk.importMainWithBody('<stdin>',false,code,true),{'*':()=>{if(stopReq)throw new Stopped()}});
+}
+function uaErr(e){
+  if(e instanceof Stopped)return 'Програму зупинено.';
+  if(e instanceof NeedInput)return 'Програма просить більше даних, ніж потрібно в цьому завданні.';
+  let raw='';try{raw=e.toString()}catch(_){raw=String(e)}
+  const name=(e&&e.tp$name)||((raw.match(/^(\w+Error|\w+Exception)/)||[])[1])||'';
+  let ln=null;try{if(e.traceback&&e.traceback.length)ln=e.traceback[0].lineno}catch(_){}
+  const at=ln?` (рядок ${ln})`:'';
+  const m={
+    SyntaxError:'Синтаксична помилка'+at+'. Перевір двокрапку після if / elif / else, дужки та лапки.',
+    IndentationError:'Помилка відступу'+at+'. Команди всередині if / else мають починатися з 4 пробілів (кнопка ⇥).',
+    TabError:'Помилка відступу'+at+'. Використовуй лише пробіли (кнопка ⇥).',
+    NameError:'Невідоме імʼя'+at+'. Перевір, чи правильно написано змінну або функцію (input, print, float, round) і чи створено змінну раніше.',
+    ValueError:'Неправильне число'+at+'. Дробові числа вводь через крапку; для дробових потрібен float(), а не int().',
+    ZeroDivisionError:'Ділення на нуль'+at+'. Перевір знаменник розгалуженням до ділення.',
+    TypeError:'Невідповідність типів'+at+'. Можливо, забув float() навколо input() або змішав текст і число.',
+    TimeLimitError:'Програма працює задовго й була зупинена.',
+    ImportError:'Імпорт'+at+' у цій роботі не потрібен.'
+  };
+  return (m[name]||('Помилка'+at+'.'))+'\n'+raw;
+}
+
+/* перевірка одного тесту */
+async function runTest(code,t){
+  let out='',k=0;
+  try{
+    await runPy(code,{out:s=>{out+=s},input:()=>{if(k<t.i.length)return t.i[k++];return Promise.reject(new NeedInput())}});
+  }catch(e){return {ok:false,out,note:uaErr(e).split('\n')[0]}}
+  if(k<t.i.length)return {ok:false,out,note:'Програма прочитала не всі вхідні дані (потрібно '+t.i.length+').'};
+  const shown=out.trim().replace(/\s+/g,' ').slice(0,60)||'нічого';
+  if(t.e!==undefined){
+    const nums=(out.match(/-?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?/g)||[]).map(x=>parseFloat(x.replace(',','.')));
+    const ok=nums.some(g=>Math.abs(g-t.e)<=0.011);
+    return {ok,out,note:ok?'':(nums.length?'Програма вивела «'+shown+'», а сума до сплати має бути '+t.s+'.':'Програма не вивела числа.')};
+  }
+  const low=out.toLowerCase(),ok=t.has.test(low)&&!(t.no&&t.no.test(low));
+  return {ok,out,note:ok?'':'Програма вивела «'+shown+'», а треба «'+t.s+'».'};
+}
+
+/* ---------- Екрани ---------- */
+function home(){
+  if(!S.sur)return login();
+  stopReq=true;live=null;
+  const all=T.every((t,i)=>S.best[i]===t.max);
+  const D='<svg viewBox="0 0 250 130" preserveAspectRatio="none" aria-hidden="true"><path d="M125 2 248 65 125 128 2 65Z" fill="#ffd84d" stroke="#1d2a5b" stroke-width="2.5"/></svg>';
+  stage.innerHTML=`<h1>Розгалуження</h1>
+  <p class="lead">Практична робота № 5, 8 клас. Перші три завдання нагадають і покажуть, як працює розгалуження. Потім дві програми напишеш сам — у них є підказки й шпаргалка.</p>
+  ${PYOK()?'':'<div class="warn">Python ще не завантажився. Перевір інтернет і онови сторінку.</div>'}
+  <div class="flow">
+    <div class="term">Початок</div><div class="arr"></div>
+    ${T.map((t,i)=>{const L=S.last[i];const sec=i===0?'<div class="sec">Вчимося: читаємо, вставляємо, збираємо</div><div class="arr"></div>':i===3?'<div class="sec">Пишемо самі</div><div class="arr"></div>':'';const cls=S.best[i]===t.max?'full':L?'part':'';return sec+`<button class="blk" data-i="${i}"><b>${i+1}. ${t.n}</b><small>${t.d}</small><span class="sc ${cls}">${L?`${S.best[i]} з ${t.max}`:`до ${t.max} б.`}</span></button><div class="arr"></div>`}).join('')}
+    <div class="dec">${D}<span>Усі тести пройдено?</span></div>
+    <div class="fork">
+      <div><span class="lbl n">ні</span><div class="arr n"></div><div class="note">Відкрий завдання з ✗, виправ код і перевір ще раз</div></div>
+      <div><span class="lbl y">так</span><div class="arr y"></div><button class="term end ${all?'':'off'}" id="fin">Кінець</button></div>
+    </div>
+  </div>
+  <p class="lead" style="text-align:center;margin-top:14px">«Кінець» показує картку з результатом. Її можна відкрити будь-коли.</p>`;
+  stage.querySelectorAll('.blk').forEach(b=>b.onclick=()=>task(+b.dataset.i));
+  $('fin').onclick=final;
+}
+
+function task(i){
+  const t=T[i],L=S.log[i];
+  L.open=(L.open||0)+1;save();send('Відкрив завдання '+(i+1),{task:i+1});
+  live={i};
+  if(t.type!=='code')return guided(i);
+  stage.innerHTML=`<span class="step">Завдання ${i+1} з ${N}</span><h2>${t.n}</h2>
+  <p class="task">${t.text}</p><div class="model"><p class="rem">Згадай</p>${t.remind}<p style="margin-top:8px">Приклад для схожої задачі:</p><pre class="ex">${esc(t.ex)}</pre><button class="lnk" type="button" id="cheat2">Відкрити всю шпаргалку</button></div>
+  <details id="hd"><summary>Підказка: заготовка з пропусками ___</summary><pre class="hint">${esc(t.hint)}</pre><div class="row" style="margin-top:8px"><button class="btn" id="ins">Вставити заготовку в редактор</button></div></details>
+  <div class="ed"><pre class="gut" id="gut">1</pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Код програми" placeholder="# Пиши код тут"></textarea></div>
+  <div class="keys" id="keys">${['⇥',':','(',')',"'",'=','==','<','>','<=','>=','%','!=','*','.','+','-','/'].map(k=>`<button class="k${k==='⇥'?' w':''}" data-k="${esc(k)}" type="button">${esc(k)}</button>`).join('')}</div>
+  <div class="row"><button class="btn go" id="run">▶ Запустити</button><button class="btn main" id="chk">Перевірити тестами</button><button class="btn" id="stp" hidden>Зупинити</button><button class="btn" id="bk">До схеми</button></div>
+  <div class="con" id="con" aria-live="polite"><span class="sys">Тут зʼявиться результат роботи програми.</span></div>
+  <div class="fb" id="fb"></div>
+  <h3>Тести: вхідні дані → очікуваний результат</h3>
+  <table class="tests" id="tt">${t.tests.map((x,k)=>`<tr><td id="tm${k}"><span>${k+1}</span></td><td><span class="inq"><b>${x.i.join(', ')}</b></span> → ${esc(x.s)}<small class="bad" id="tn${k}"></small></td></tr>`).join('')}</table>`;
+  const ta=$('code'),gut=$('gut'),con=$('con'),fb=$('fb');
+  ta.value=S.code[i]||'';
+  const lines=()=>{gut.textContent=Array.from({length:Math.max(1,ta.value.split('\n').length)},(_,k)=>k+1).join('\n');gut.scrollTop=ta.scrollTop};
+  let sv=null;
+  const changed=()=>{lines();clearTimeout(sv);sv=setTimeout(()=>{S.code[i]=ta.value;save()},400)};
+  ta.addEventListener('scroll',()=>{gut.scrollTop=ta.scrollTop});
+  const insert=s=>{const a=ta.selectionStart,b=ta.selectionEnd;ta.setRangeText(s,a,b,'end');changed()};
+  ta.addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();insert('    ')}});
+  ta.addEventListener('input',e=>{
+    if(e.inputType==='insertLineBreak'||e.inputType==='insertParagraph'||(e.inputType==='insertText'&&e.data===null)){
+      const p=ta.selectionStart,before=ta.value.slice(0,p-1),prev=before.slice(before.lastIndexOf('\n')+1);
+      let ind=(prev.match(/^ */)||[''])[0];if(/:\s*(#.*)?$/.test(prev))ind+='    ';
+      if(ind)ta.setRangeText(ind,p,p,'end');
+    }
+    changed();
+  });
+  lines();
+  $('keys').querySelectorAll('.k').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{const k=b.dataset.k;insert(k==='⇥'?'    ':k);ta.focus()}});
+  $('hd').addEventListener('toggle',()=>{if($('hd').open){L.hint=(L.hint||0)+1;save();send('Відкрив підказку '+(i+1),{task:i+1})}});
+  $('ins').onclick=()=>{if(ta.value.trim()&&!confirm('Замінити твій код заготовкою?'))return;ta.value=t.hint;changed();ta.focus()};
+  $('bk').onclick=home;
+  $('cheat2').onclick=cheat;
+  const busyUI=on=>{['run','chk','bk'].forEach(id=>$(id).disabled=on);$('stp').hidden=!on};
+  $('stp').onclick=()=>{stopReq=true;if(pend){pend.reject(new Stopped());pend=null}};
+  let pend=null;
+  const line=(txt,cls)=>{const s=document.createElement('span');if(cls)s.className=cls;s.textContent=txt;con.appendChild(s);con.scrollTop=con.scrollHeight};
+
+  $('run').onclick=async()=>{
+    if(!PYOK()){fb.className='fb bad';fb.textContent='Python не завантажився. Перевір інтернет і онови сторінку.';return}
+    S.code[i]=ta.value;save();con.innerHTML='';fb.textContent='';busyUI(true);
+    try{
+      await runPy(ta.value,{out:s=>line(s),input:p=>new Promise((res,rej)=>{
+        pend={reject:rej};
+        line(p||'','inp');
+        const f=document.createElement('span');f.className='cin';f.innerHTML='<input type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Введення"><button type="button">Ввести</button>';
+        con.appendChild(f);const inp=f.querySelector('input');inp.focus();con.scrollTop=con.scrollHeight;
+        const ok=()=>{const v=inp.value;f.remove();line(v+'\n','inp');pend=null;Sk.execStart=Date.now();res(v)};
+        f.querySelector('button').onclick=ok;inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ok()}});
+      })});
+      line('\n— Програма завершила роботу —','sys');
+    }catch(e){line('\n'+uaErr(e),'er')}
+    busyUI(false);
+  };
+
+  $('chk').onclick=async()=>{
+    if(!PYOK()){fb.className='fb bad';fb.textContent='Python не завантажився. Перевір інтернет і онови сторінку.';return}
+    const code=ta.value;S.code[i]=code;save();fb.className='fb';fb.textContent='Перевіряю…';busyUI(true);
+    con.innerHTML='<span class="sys">Перевірка тестами: програма запускається автоматично з даними з таблиці.</span>';
+    let passed=0;
+    for(let k=0;k<t.tests.length;k++){
+      const r=await runTest(code,t.tests[k]);
+      if(r.ok)passed++;
+      $('tm'+k).innerHTML='<span>'+(r.ok?'✓':'✗')+'</span>';$('tm'+k).className=r.ok?'y':'n';
+      $('tn'+k).textContent=r.ok?'':(r.note||'');
+      if(k===0&&!r.ok&&!r.out&&r.note)line('\n'+r.note,'er');
+    }
+    let score=Math.round(t.max*passed/t.tests.length),why='';
+    const bare=code.replace(/#.*$/gm,'');
+    if(!/\bif\b/.test(bare)){score=0;why='У програмі має бути розгалуження if.'}
+    else if(/___/.test(code)){score=0;why='У коді лишилися пропуски ___ — заміни їх.'}
+    const L2=S.log[i];L2.chk=(L2.chk||0)+1;
+    S.last[i]={passed,n:t.tests.length,score,at:Date.now()};
+    const rec=score>S.best[i];if(rec)S.best[i]=score;
+    save();upd();
+    send('Перевірка завдання '+(i+1),{task:i+1,passed,ntests:t.tests.length,score,best:S.best[i],code:code.slice(0,5000)});
+    busyUI(false);
+    if(why){fb.className='fb bad';fb.innerHTML=`Тестів пройдено: ${passed} з ${t.tests.length}, але бали — 0.<small>${esc(why)}</small>`;return}
+    fb.className='fb '+(passed===t.tests.length?'ok':'bad');
+    fb.innerHTML=passed===t.tests.length?`Усі тести пройдено! ${score} з ${t.max} балів.<small>${i<N-1?'Переходь до наступного завдання.':'Можна завершувати роботу.'}</small>`:`Тестів пройдено: ${passed} з ${t.tests.length} → ${score} з ${t.max} балів.<small>Подивись на ✗ у таблиці нижче, виправ код і перевір ще раз. Зараховується кращий результат.</small>`;
+    if(rec)pop('+'+score+' б.');
+    if(passed===t.tests.length&&i<N-1){const b=document.createElement('button');b.className='btn main';b.textContent='Наступне завдання';b.style.marginTop='10px';b.onclick=()=>task(i+1);fb.appendChild(b)}
+  };
+}
+
+/* ---------- Вступні завдання: вчимося ---------- */
+function done(i,errors,fb){
+  const t=T[i],L=S.log[i];L.chk=(L.chk||0)+1;
+  S.last[i]={passed:1,n:1,score:t.max,at:Date.now(),err:errors};
+  const rec=t.max>S.best[i];if(rec)S.best[i]=t.max;save();upd();
+  send('Виконав завдання '+(i+1),{task:i+1,passed:1,ntests:1,score:t.max,best:S.best[i],code:'Помилок до правильної відповіді: '+errors});
+  if(rec)pop('+'+t.max+' б.');
+  const b=document.createElement('button');b.className='btn main';b.textContent=i<N-1?'Наступне завдання':'До схеми';b.style.marginTop='12px';b.style.display='block';b.onclick=()=>i<N-1?task(i+1):home();fb.appendChild(b);b.scrollIntoView({block:'nearest'});
+}
+function headG(i){
+  const t=T[i];
+  return `<span class="step">Завдання ${i+1} з ${N}, вчимося</span><h2>${t.n}</h2>
+  <div class="model"><p class="rem">Пояснення</p>${t.learn}<button class="lnk" type="button" id="cheat2">Відкрити всю шпаргалку</button></div>`;
+}
+async function demo(i,code,con){
+  const t=T[i];con.innerHTML='<span class="sys">Запускаю програму з тестовими даними…</span>';
+  if(!PYOK()){con.innerHTML+='\n<span class="er">Python не завантажився — але відповідь правильна.</span>';return}
+  for(const x of t.tests){const r=await runTest(code,x);const sp=document.createElement('span');sp.textContent='\nВведено '+x.i.join(', ')+' → '+(r.out.trim()||'(нічого)')+(r.ok?'  ✓':'  ✗');con.appendChild(sp)}
+}
+function guided(i){
+  const t=T[i];let errors=0;
+  const bk='<div class="row"><button class="btn" id="bk">До схеми</button></div>';
+  if(t.type==='predict'){
+    let r=0;
+    const draw=()=>{
+      const q=t.rounds[r];
+      stage.innerHTML=headG(i)+`<p class="task">Програма:</p><pre class="hint">${esc(t.code)}</pre>
+      <p class="task" style="margin-top:14px">Користувач увів <span class="inq"><b>${q.in}</b></span>. Що виведе програма? <span class="lead">(${r+1} з ${t.rounds.length})</span></p>
+      <div class="opts">${t.opts.map((o,k)=>`<button class="opt" data-k="${k}" type="button">${esc(o)}</button>`).join('')}</div>
+      <div class="fb" id="fb"></div>`+bk;
+      $('cheat2').onclick=cheat;$('bk').onclick=home;
+      let solved=false;
+      stage.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+        if(solved)return;const fb=$('fb');
+        if(+b.dataset.k===q.a){solved=true;b.classList.add('good');fb.className='fb ok';fb.innerHTML=`Так!<small>${esc(q.why)}</small>`;
+          if(r<t.rounds.length-1){const n=document.createElement('button');n.className='btn main';n.textContent='Далі';n.style.marginTop='12px';n.onclick=()=>{r++;draw()};fb.appendChild(n)}
+          else{fb.innerHTML+='<small>Ти вмієш читати розгалуження. Далі — сам вставиш пропуски в програму.</small>';done(i,errors,fb)}}
+        else{errors++;b.classList.add('wrong');b.disabled=true;fb.className='fb bad';fb.innerHTML=`Ні.<small>Підстав ${esc(q.in)} в умову <code>t &lt; 10</code>: це правда чи неправда?</small>`}
+      });
+    };
+    return draw();
+  }
+  if(t.type==='fill'){
+    const parts=t.tpl.split(/\{(\d)\}/);
+    const html=parts.map((x,k)=>k%2?`<select class="slot" data-s="${x}" aria-label="Пропуск ${+x+1}"><option value="">___</option>${t.slots[+x].o.slice().sort(()=>Math.random()-.5).map(o=>`<option>${esc(o)}</option>`).join('')}</select>`:esc(x)).join('');
+    stage.innerHTML=headG(i)+`<p class="task">Вибери в кожному пропуску правильний варіант, щоб програма писала, парне число чи непарне.</p>
+    <pre class="hint fillc">${html}</pre>
+    <div class="row"><button class="btn main" id="ck" type="button">Перевірити</button></div>
+    <div class="fb" id="fb"></div><div class="con" id="con" hidden></div>`+bk;
+    $('cheat2').onclick=cheat;$('bk').onclick=home;
+    const sel=[...stage.querySelectorAll('.slot')];
+    sel.forEach(x=>x.onchange=()=>x.classList.remove('no','yes'));
+    let ok=false;
+    $('ck').onclick=async()=>{
+      if(ok)return;const fb=$('fb');const bad=[];
+      const empty=sel.filter(x=>!x.value).length;
+      if(empty){fb.className='fb bad';fb.innerHTML=`Заповни всі пропуски: лишилось ${empty}.`;return}
+      sel.forEach(x=>{const sl=t.slots[+x.dataset.s];const g=x.value===sl.a;x.classList.toggle('yes',g);x.classList.toggle('no',!g);if(!g)bad.push(sl)});
+      if(bad.length){errors++;fb.className='fb bad';fb.innerHTML=`Неправильних пропусків: ${bad.length}. Вони підсвічені червоним.<small>${esc(bad[0].why)}</small>`;return}
+      ok=true;fb.className='fb ok';fb.innerHTML='Усі пропуски правильні! Ось як працює твоя програма:';
+      const con=$('con');con.hidden=false;
+      const code=t.tpl.replace(/\{(\d)\}/g,(_,k)=>t.slots[+k].a);
+      await demo(i,code,con);done(i,errors,fb);
+    };
+    return;
+  }
+  if(t.type==='order'){
+    const pool=[...t.lines.map((l,k)=>({l,k})),{l:t.trap,k:-1}].sort(()=>Math.random()-.5);
+    let ans=[];
+    stage.innerHTML=headG(i)+`<p class="task">Натискай рядки знизу по черзі, щоб зібрати програму. Один рядок зайвий. Щоб прибрати рядок із програми — натисни на нього.</p>
+    <div class="zone" id="zone"></div><div class="pool" id="pool"></div>
+    <div class="row"><button class="btn main" id="ck" type="button">Перевірити</button><button class="btn" id="clr" type="button">Почати знову</button></div>
+    <div class="fb" id="fb"></div><div class="con" id="con" hidden></div>`+bk;
+    $('cheat2').onclick=cheat;$('bk').onclick=home;
+    let ok=false;
+    const render=()=>{
+      $('zone').innerHTML=ans.map((p,n)=>`<button class="ln" data-n="${n}" type="button"><span class="lnno">${n+1}</span>${esc(p.l)}</button>`).join('');
+      $('pool').innerHTML=pool.filter(p=>!ans.includes(p)).map(p=>`<button class="ln" data-p="${pool.indexOf(p)}" type="button">${esc(p.l)}</button>`).join('');
+      $('zone').querySelectorAll('.ln').forEach(b=>b.onclick=()=>{if(ok)return;ans.splice(+b.dataset.n,1);render()});
+      $('pool').querySelectorAll('.ln').forEach(b=>b.onclick=()=>{if(ok)return;ans.push(pool[+b.dataset.p]);render()});
+    };
+    render();
+    $('clr').onclick=()=>{if(ok)return;ans=[];render();$('fb').textContent=''};
+    $('ck').onclick=async()=>{
+      if(ok)return;const fb=$('fb');
+      if(ans.some(p=>p.k===-1)){errors++;fb.className='fb bad';fb.innerHTML=`Рядок <code>${esc(t.trap)}</code> зайвий.<small>${esc(t.trapWhy)}</small>`;return}
+      if(ans.length<t.lines.length){fb.className='fb bad';fb.innerHTML=`Програма ще не повна: ${ans.length} з ${t.lines.length} рядків.`;return}
+      const ks=ans.map(p=>p.k);const good=ks.every((k,n)=>k===n);
+      if(!good){errors++;const wrong=ks.findIndex((k,n)=>k!==n);fb.className='fb bad';
+        fb.innerHTML=`Порядок не той, перевір рядок ${wrong+1}.<small>Спершу вводимо зріст, потім вік (саме в такому порядку їх питає програма), далі if з умовою, під ним гілка «так», далі else: і гілка «ні».</small>`;
+        $('zone').querySelectorAll('.ln').forEach((b,n)=>b.classList.toggle('miss',n===wrong));return}
+      ok=true;$('zone').querySelectorAll('.ln').forEach(b=>b.classList.add('hit'));
+      fb.className='fb ok';fb.innerHTML='Програма зібрана правильно! Перевіряємо її:';
+      const con=$('con');con.hidden=false;await demo(i,ans.map(p=>p.l).join('\n'),con);done(i,errors,fb);
+    };
+    return;
+  }
+}
+
+function final(){
+  stopReq=true;live=null;
+  const x=total(),d=new Date().toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'});
+  if(!S.done){S.done=1;save()}
+  send('Завершив роботу');
+  const txt=`Практична № 5 «Проєкти з розгалуженнями» (8 клас)\nУчень/учениця: ${fullName()}\nБали: ${x} з ${MAX}\n`+T.map((t,i)=>`Завдання ${i+1} «${t.n}»: ${S.best[i]} з ${t.max}`).join('\n')+`\n${d}`;
+  stage.innerHTML=`<h1>Мій результат</h1><p class="lead">${SHEET_URL?(Q.length?'Результат збережено на телефоні. Він сам надішлеться вчителеві, щойно зʼявиться інтернет — просто відкрий цю сторінку ще раз.':'Результати й код уже надіслано вчителеві в таблицю. Картку можна ще й сфотографувати.'):'Зроби скріншот картки та надішли вчителеві разом із кодом.'}</p>
+  <div class="card"><div class="lead">${esc(fullName())}</div><div class="x">${x} з ${MAX}</div><b>балів за тести</b>
+  <table>${T.map((t,i)=>`<tr><td>${i+1}. ${t.n}</td><td>${S.last[i]?S.last[i].passed+' з '+S.last[i].n+' тестів':'не перевірено'}</td><td>${S.best[i]} з ${t.max}</td></tr>`).join('')}</table><div class="lead" style="margin-top:10px;font-size:14px">${d}</div></div>
+  <div class="row"><button class="btn main" id="cp">Скопіювати результат</button><button class="btn" id="mp">До схеми</button><span id="cpm" class="lead"></span></div>`;
+  $('cp').onclick=async()=>{const m=$('cpm');try{await navigator.clipboard.writeText(txt);m.textContent='Скопійовано'}catch(e){m.textContent='Не вдалося скопіювати — зроби скріншот'}};
+  $('mp').onclick=home;
+}
+
+function login(){
+  stage.innerHTML=`<h1>Розгалуження</h1><p class="lead">Практична робота № 5, 8 клас. Перед початком впиши прізвище та імʼя — їх побачить учитель разом із твоїми балами й кодом.</p>
+  <div class="form" id="lf">
+  <label>Прізвище<input type="text" id="fs" autocomplete="family-name" required></label>
+  <label>Імʼя<input type="text" id="ff" autocomplete="given-name" required></label>
+  <label>Клас<input type="text" id="fc" placeholder="наприклад, 8-А"></label>
+  <div class="fb bad" id="lfb"></div>
+  <button class="btn main" type="button" id="lgo">Почати роботу</button></div>`;
+  const go=()=>{
+    const v=id=>$(id).value.trim().replace(/\s+/g,' ');
+    const a=v('fs'),b=v('ff'),c=v('fc');const ok=x=>/^[A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30}( [A-Za-zА-ЩЬЮЯЄІЇҐа-щьюяєіїґ'’ʼ-]{2,30})?$/.test(x);
+    if(!ok(a)||!ok(b)){$('lfb').textContent='Впиши справжні прізвище та імʼя: лише літери, щонайменше 2.';return}
+    S.sur=a;S.first=b;S.cls=c.slice(0,10);if(!S.t0)S.t0=Date.now();save();upd();send('Почав роботу');home()};
+  $('lgo').onclick=go;
+  ['fs','ff','fc'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();go()}}));
+  $('fs').focus();
+}
+
+const ov=$('ov');
+const fmt=t=>t?new Date(t).toLocaleString('uk-UA',{dateStyle:'short',timeStyle:'short'}):'—';
+function progress(){
+  $('pt').textContent='Прогрес учня';
+  const x=total(),mins=S.t0?Math.max(0,Math.round((Date.now()-S.t0)/60000)):0;
+  const st=i=>live&&live.i===i?'Працює зараз':S.best[i]===T[i].max?'Виконано':S.last[i]?'Є помилки':S.log[i].open?'Відкрито':'Не почато';
+  $('pin').innerHTML=`<div class="who" style="font-size:20px">${esc(S.sur?fullName():'Учня ще не вказано')}</div>
+  <div>Загалом: <b>${x} з ${MAX} балів</b>${S.t0?` · у роботі ${mins} хв`:''}</div>
+  ${live?`<div class="live">Зараз: завдання ${live.i+1} «${esc(T[live.i].n)}»</div>`:''}
+  <table class="ptab"><tr><th>Завдання</th><th>Стан</th><th>Бали</th><th>Перевірок</th><th>Підказка</th></tr>
+  ${T.map((t,i)=>{const L=S.log[i];return `<tr><td>${i+1}. ${esc(t.n)}</td><td>${st(i)}</td><td>${S.best[i]} з ${t.max}</td><td>${L.chk||0}</td><td>${L.hint?'так':'ні'}</td></tr>`}).join('')}</table>
+  <p class="lead" style="font-size:13px;margin-top:8px">Остання перевірка: ${fmt(Math.max(0,...S.last.map(l=>l?l.at:0)))}</p>`;
+  ov.hidden=false;$('pc').focus();
+}
+const CHEAT=`<div class="cs">
+<h3>Введення і виведення</h3>
+<table>
+<tr><td>int(input('…'))</td><td>ціле число</td></tr>
+<tr><td>float(input('…'))</td><td>дробове число (вводь через крапку: 2.5)</td></tr>
+<tr><td>input('…')</td><td>текст</td></tr>
+<tr><td>print('Текст', x)</td><td>вивести текст і значення змінної</td></tr>
+</table>
+<h3>Порівняння</h3>
+<table>
+<tr><td>a &lt; b</td><td>менше</td></tr><tr><td>a &gt; b</td><td>більше</td></tr>
+<tr><td>a &lt;= b</td><td>не більше (менше або дорівнює)</td></tr><tr><td>a &gt;= b</td><td>не менше (більше або дорівнює)</td></tr>
+<tr><td>a == b</td><td>дорівнює (два знаки!)</td></tr><tr><td>a != b</td><td>не дорівнює</td></tr>
+<tr><td>n % 2</td><td>остача від ділення на 2</td></tr>
+</table>
+<h3>Повне розгалуження</h3>
+<pre>if умова:
+    команди, якщо так
+else:
+    команди, якщо ні</pre>
+<h3>Неповне розгалуження</h3>
+<pre>if умова:
+    команди, якщо так</pre>
+<h3>Кілька варіантів</h3>
+<pre>if умова1:
+    …
+elif умова2:
+    …
+else:
+    …</pre>
+<h3>Складені умови</h3>
+<table>
+<tr><td>and</td><td>і — потрібні обидві умови</td></tr>
+<tr><td>or</td><td>або — досить однієї</td></tr>
+<tr><td>not</td><td>не — заперечення</td></tr>
+</table>
+<h3>Часті помилки</h3>
+<ul>
+<li>Двокрапка <code>:</code> після <code>if</code>, <code>elif</code>, <code>else</code>.</li>
+<li>Відступ 4 пробіли всередині гілки — кнопка ⇥.</li>
+<li><code>=</code> записує значення, <code>==</code> порівнює.</li>
+<li>Текст — у лапках, змінні — без лапок.</li>
+</ul></div>`;
+function cheat(){$('pt').textContent='Шпаргалка';$('pin').innerHTML=CHEAT;ov.hidden=false;$('pc').focus();send('Відкрив шпаргалку')}
+$('cheatBtn').onclick=cheat;
+$('progBtn').onclick=progress;
+$('pc').onclick=()=>{ov.hidden=true};
+ov.onclick=e=>{if(e.target===ov)ov.hidden=true};
+addEventListener('keydown',e=>{if(e.key==='Escape')ov.hidden=true});
+$('homeBtn').onclick=home;
+window.__pr5={runTest,T};
+save();upd();syncUI();flush();home();
+}
+</script>
+</body>
+</html>
